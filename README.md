@@ -1,0 +1,52 @@
+# Expérimentations
+
+Site statique (HTML + JavaScript, sans étape de build) qui regroupe des expérimentations visuelles.
+
+## Lancer en local
+
+Les modules JavaScript ne se chargent pas en `file://`, il faut un petit serveur :
+
+```sh
+python3 -m http.server 8000
+# puis ouvrir http://localhost:8000
+```
+
+## Structure
+
+```
+index.html              Page d'accueil (liste générée depuis experiences.js)
+experiences.js          Registre des expérimentations
+commun/base.css         Styles partagés (couleurs, police)
+experiences/<slug>/     Une expérimentation = un dossier avec son index.html
+```
+
+## Ajouter une expérimentation
+
+1. Créer `experiences/<slug>/index.html` (lier `../../commun/base.css` et mettre un lien retour vers `../../index.html`).
+2. Ajouter une entrée dans `experiences.js` (slug, titre, résumé, date, tags, dégradé de vignette).
+
+## Murmuration
+
+`experiences/murmuration/` : boids en 3D projetés en perspective.
+
+- `simulation.js` : séparation / alignement / cohésion limitées à ~10 voisins (comme les étourneaux réels),
+  grille spatiale hachée (blocs de 2×2×2 cellules), retour doux vers un dortoir qui dérive, faucon et clic qui effraient la nuée.
+  Environ 3 à 6 ms par pas pour 10 000 oiseaux.
+- `rendu-webgl.js` : un losange par oiseau, ailes qui battent, transparence selon la profondeur, un seul appel de dessin.
+  Repli Canvas 2D dans `main.js` si WebGL est indisponible.
+- `ciel.js` : ciels Aube, Bleu et Crépuscule, halo du soleil et paysage procédural.
+
+Les paramètres de comportement sont dans `PARAMS_DEFAUT` en haut de `simulation.js`.
+
+## Toile d'araignée
+
+`experiences/toile/` : toile tissée à la main ou depuis des préréglages, rendu Canvas 2D.
+
+- `physique.js` : Verlet + contraintes de distance (3 sous-pas × 9 itérations). Un fil = chaîne de segments de ~12 px
+  qui ne résistent qu'à l'étirement et cassent au-delà d'un seuil. Élasticité, tension (longueur au repos raccourcie) et vent réglables.
+  Scission d'un segment pour accrocher un fil au milieu d'un autre ; grille spatiale et plus courts chemins (Dijkstra) pour l'araignée.
+- `prereglages.js` : Orbe, Secteur ouvert, Deux orbes, Chaotique. Les fils sont enregistrés dans l'ordre réel de tissage
+  (amarres, cadre, rayons, moyeu, spirale gluante de l'extérieur vers l'intérieur) pour rejouer la construction.
+- `araignee.js` : épeire qui marche sur le graphe des fils (repos tête en bas au moyeu, errance, chasse), pèse sur la toile,
+  tombe au bout de son fil si on coupe sous elle puis remonte ; 8 pattes procédurales qui se posent sur les fils. Mouches qui se prennent et se débattent.
+- `decor.js` : jardin avant l'aube, branches et tiges qui servent de supports (les bords de l'écran aussi).

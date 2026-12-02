@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Murmuration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../commun/base.css">
+  <style>
+    html, body { height: 100%; overflow: hidden; }
+    body { background: #1b2547; touch-action: none; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #ciel { z-index: 0; }
+    #nuee { z-index: 1; cursor: crosshair; }
+
+    .titre {
+      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 16px; z-index: 2;
+      display: flex; align-items: baseline; gap: 14px; pointer-events: none;
+    }
+    .titre a {
+      pointer-events: auto; text-decoration: none; font-size: .85rem; opacity: .75;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 99px; background: var(--surface-forte);
+      border: 1px solid var(--bord); backdrop-filter: blur(8px);
+    }
+    .titre a:hover { opacity: 1; }
+    .titre h1 {
+      margin: 0; font-family: "Fraunces", Georgia, serif; font-weight: 500;
+      font-size: clamp(1.3rem, 3.5vw, 1.9rem); letter-spacing: -0.01em;
+      text-shadow: 0 1px 12px rgba(0,0,0,.25);
+    }
+
+    .panneau {
+      position: fixed; z-index: 2; right: 16px; bottom: max(16px, env(safe-area-inset-bottom));
+      width: min(300px, calc(100vw - 32px));
+      background: var(--surface-forte); border: 1px solid var(--bord); border-radius: var(--rayon);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      padding: 14px 16px 16px; font-size: .9rem;
+      transition: transform .25s ease, opacity .25s ease;
+    }
+    .panneau.replie .corps { display: none; }
+    .entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .entete strong { font-weight: 600; }
+    .fps { font-variant-numeric: tabular-nums; color: var(--texte-doux); font-size: .78rem; }
+    .bouton-icone {
+      background: none; border: 1px solid var(--bord); border-radius: 8px; width: 28px; height: 28px;
+      cursor: pointer; display: grid; place-items: center; padding: 0;
+    }
+    .corps { margin-top: 12px; display: grid; gap: 14px; }
+    label.ligne { display: grid; gap: 6px; }
+    .ligne-tete { display: flex; justify-content: space-between; color: var(--texte-doux); }
+    .ligne-tete output { color: var(--texte); font-variant-numeric: tabular-nums; font-weight: 500; }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    .segments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: rgba(255,255,255,.05); padding: 3px; border-radius: 10px; }
+    .segments button {
+      border: 0; background: none; border-radius: 8px; padding: 6px 0; cursor: pointer; color: var(--texte-doux);
+    }
+    .segments button[aria-pressed=true] { background: rgba(255,255,255,.16); color: var(--texte); }
+    .interrupteurs { display: flex; gap: 8px; }
+    .interrupteurs button {
+      flex: 1; border: 1px solid var(--bord); background: rgba(255,255,255,.04); border-radius: 10px;
+      padding: 7px 0; cursor: pointer;
+    }
+    .interrupteurs button[aria-pressed=true] { background: rgba(255,184,138,.18); border-color: rgba(255,184,138,.5); }
+    .astuce { color: var(--texte-doux); font-size: .8rem; line-height: 1.45; margin: 0; }
+  </style>
+</head>
+<body>
+  <canvas id="ciel"></canvas>
+  <canvas id="nuee" aria-label="Simulation d'une murmuration d'étourneaux"></canvas>
+
+  <header class="titre">
+    <a href="../../index.html"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7H2M6 3L2 7l4 4"/></svg>Expérimentations</a>
+    <h1>Murmuration</h1>
+  </header>
+
+  <section class="panneau" id="panneau">
+    <div class="entete">
+      <strong>Réglages</strong>
+      <span class="fps" id="fps">— i/s</span>
+      <button class="bouton-icone" id="replier" aria-label="Replier les réglages" aria-expanded="true">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5l4 4 4-4"/></svg>
+      </button>
+    </div>
+    <div class="corps">
+      <label class="ligne">
+        <span class="ligne-tete">Étourneaux <output id="nombre-val">4 000</output></span>
+        <input type="range" id="nombre" min="1000" max="10000" step="250" value="4000">
+      </label>
+      <div class="ligne">
+        <span class="ligne-tete">Ciel</span>
+        <div class="segments" id="ciels">
+          <button data-ciel="aube" aria-pressed="true">Aube</button>
+          <button data-ciel="bleu" aria-pressed="false">Bleu</button>
+          <button data-ciel="crepuscule" aria-pressed="false">Crépuscule</button>
+        </div>
+      </div>
+      <label class="ligne">
+        <span class="ligne-tete">Vitesse <output id="vitesse-val">1,0×</output></span>
+        <input type="range" id="vitesse" min="0.3" max="1.6" step="0.1" value="1">
+      </label>
+      <div class="interrupteurs">
+        <button id="faucon" aria-pressed="true">Faucon</button>
+        <button id="pause" aria-pressed="false">Pause</button>
+      </div>
+      <p class="astuce">Clique ou glisse dans le ciel pour effrayer la nuée. Un faucon passe aussi de temps en temps.</p>
+    </div>
+  </section>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
