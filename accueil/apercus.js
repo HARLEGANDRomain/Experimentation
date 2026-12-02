@@ -1,0 +1,127 @@
+// Aperçus en direct des expériences, affichés sur l'écran de sélection.
+// Chaque aperçu réutilise la vraie simulation de l'expérience, en plus léger.
+
+import { Murmuration } from "../experiences/murmuration/simulation.js";
+import { CIELS, dessinerCiel } from "../experiences/murmuration/ciel.js";
+import { Toile, TYPE } from "../experiences/toile/physique.js";
+import { creerDecor } from "../experiences/toile/decor.js";
+import { chargerPrereglage } from "../experiences/toile/prereglages.js";
+import { Araignee, Mouches } from "../experiences/toile/araignee.js";
+
+export function creerApercu(slug, canvas) {
+  if (slug === "murmuration") return apercuMurmuration(canvas);
+  if (slug === "toile") return apercuToile(canvas);
+  return null;
+}
+
+function apercuMurmuration(canvas) {
+  const ctx = canvas.getContext("2d");
+  const fond = document.createElement("canvas");
+  const sim = new Murmuration(2600);
+  const theme = CIELS.aube;
+  const cam = { x: 0, y: 0 };
+  let W = 1, H = 1, dpr = 1;
+  return {
+    redimensionner(w, h, d) {
+      W = w; H = h; dpr = d;
+      fond.width = canvas.width = Math.round(W * dpr);
+      fond.height = canvas.height = Math.round(H * dpr);
+      dessinerCiel(fond, theme, dpr);
+    },
+    pas(dt) {
+      sim.pas(dt);
+      let mx = 0, my = 0;
+      for (let i = 0; i < sim.n; i++) { mx += sim.px[i]; my += sim.py[i]; }
+      mx /= sim.n; my /= sim.n;
+      cam.x += (mx * 0.7 - cam.x) * Math.min(1, dt * 1.2);
+      cam.y += (my * 0.6 - cam.y) * Math.min(1, dt * 1.2);
+    },
+    dessiner() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(fond, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const R = sim.R, D = R * 3.2;
+      const f = Math.min((0.5 * W * D) / (1.7 * R), (0.4 * H * D) / (0.9 * R));
+      const ox = W / 2 - cam.x * (f / D), oy = H * 0.42 + cam.y * (f / D);
+      const { n, px, py, pz, vx, vy } = sim;
+      const zMax = R * 1.4, plage = R * 2.8;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = theme.oiseaux;
+      for (let c = 0; c < 4; c++) {
+        ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          let k = Math.floor((zMax - pz[i]) / plage * 4); k = k < 0 ? 0 : k > 3 ? 3 : k;
+          if (k !== c) continue;
+          const s = f / (pz[i] + D), x = ox + px[i] * s, y = oy - py[i] * s, l = 0.014 * s;
+          ctx.moveTo(x + vx[i] * l, y - vy[i] * l); ctx.lineTo(x - vx[i] * l, y + vy[i] * l);
+        }
+        ctx.globalAlpha = theme.alphaOiseaux[c];
+        ctx.lineWidth = 0.8 + c * 0.35;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+function apercuToile(canvas) {
+  const ctx = canvas.getContext("2d");
+  const fond = document.createElement("canvas");
+  const T = new Toile();
+  const araignee = new Araignee(T);
+  const mouches = new Mouches(T);
+  const CYCLE = ["orbe", "secteur", "deux"];
+  let D = null, W = 1, H = 1, dpr = 1, k = 0, chrono = 0, prochaineMouche = 0;
+
+  function charger() {
+    chargerPrereglage(CYCLE[k % CYCLE.length], T, D, W, H, true);
+    araignee.reinit(); mouches.vider();
+    chrono = 0; prochaineMouche = T.finConstruction + 2.5;
+  }
+  return {
+    redimensionner(w, h, d) {
+      W = w; H = h; dpr = d;
+      fond.width = canvas.width = Math.round(W * dpr);
+      fond.height = canvas.height = Math.round(H * dpr);
+      D = creerDecor(W, H); D.dessiner(fond, dpr);
+      T.W = W; T.H = H;
+      charger();
+    },
+    pas(dt) {
+      chrono += dt;
+      if (T.t > prochaineMouche) {
+        prochaineMouche = T.t + 4 + Math.random() * 2;
+        const a = Math.random() * Math.PI * 2;
+        mouches.ajouter(W / 2 + Math.cos(a) * W * 0.45, H * 0.45 + Math.sin(a) * H * 0.45);
+      }
+      if (T.t > T.finConstruction + 24) { k++; charger(); }
+      araignee.appliquerForces(); mouches.appliquerForces();
+      T.pas(dt); mouches.update(dt); araignee.update(dt, mouches);
+    },
+    dessiner() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(fond, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const { x, y, ca, cb, ctype, vivant, cnaiss, m, t } = T;
+      for (let type = 0; type < 2; type++) {
+        ctx.strokeStyle = type === TYPE.GLU ? "rgba(244,236,220,.6)" : "rgba(222,232,244,.75)";
+        ctx.lineWidth = type === TYPE.GLU ? 0.8 : 1;
+        ctx.beginPath();
+        for (let c = 0; c < m; c++) {
+          if (vivant[c] !== 1 || cnaiss[c] > t || ctype[c] !== type) continue;
+          ctx.moveTo(x[ca[c]], y[ca[c]]); ctx.lineTo(x[cb[c]], y[cb[c]]);
+        }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(212,255,42,.95)"; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let c = 0; c < m; c++) {
+        if (vivant[c] !== 1 || cnaiss[c] > t || t - cnaiss[c] > 0.3) continue;
+        ctx.moveTo(x[ca[c]], y[ca[c]]); ctx.lineTo(x[cb[c]], y[cb[c]]);
+      }
+      ctx.stroke();
+      mouches.dessiner(ctx, performance.now() / 1000);
+      araignee.dessiner(ctx);
+    },
+  };
+}

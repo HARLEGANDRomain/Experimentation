@@ -14,16 +14,24 @@ python3 -m http.server 8000
 ## Structure
 
 ```
-index.html              Page d'accueil (liste générée depuis experiences.js)
-experiences.js          Registre des expérimentations
-commun/base.css         Styles partagés (couleurs, police)
+index.html              Accueil : écran de sélection (cartes, aperçu en direct, fond animé)
+accueil/accueil.js      Cartes, sélection au clavier, boucle à 60 Hz
+accueil/apercus.js      Aperçus en direct, qui réutilisent les simulations des expériences
+experiences.js          Registre des expérimentations (titre, résumé, tags, couleur, fiche)
+commun/base.css         Couleurs et polices partagées
+commun/experience.css   Habillage commun des pages d'expérience (boutons, panneaux, curseurs)
+commun/experience.js    Remplissage coloré des curseurs
 experiences/<slug>/     Une expérimentation = un dossier avec son index.html
 ```
 
 ## Ajouter une expérimentation
 
 1. Créer `experiences/<slug>/index.html` (lier `../../commun/base.css` et mettre un lien retour vers `../../index.html`).
-2. Ajouter une entrée dans `experiences.js` (slug, titre, résumé, date, tags, dégradé de vignette).
+2. Lier aussi `../../commun/experience.css` après le style de la page, et `../../commun/experience.js`.
+3. Ajouter une entrée dans `experiences.js` (slug, titre, résumé, date, tags, couleur, fiche, dégradé de vignette).
+4. Facultatif : un aperçu animé dans `accueil/apercus.js` et une vignette dessinée dans `GLYPHES` de `accueil/accueil.js`.
+
+Toutes les boucles d'animation tournent à 60 Hz maximum, avec un pas de simulation fixe de 1/60 s.
 
 ## Murmuration
 

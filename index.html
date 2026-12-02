@@ -2,59 +2,247 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Expérimentations</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="commun/base.css">
   <style>
-    body { min-height: 100vh; }
-    main { max-width: 1040px; margin: 0 auto; padding: 64px 16px 80px; }
-    h1 {
-      font-family: "Fraunces", Georgia, serif; font-weight: 500;
-      font-size: clamp(2.2rem, 6vw, 3.6rem); margin: 0 0 8px; letter-spacing: -0.02em;
+    /* VOICE occasion : écran de sélection d'un jeu d'action, sur un carnet d'expériences
+       IDEA l'écran où l'on choisit son personnage, chaque expérience est une carte
+       PICTURE à gauche, l'expérience choisie tourne en direct dans un cadre coupé en biais
+       COLOUR noir profond, citron électrique, teinte propre à chaque carte
+       TYPE Barlow Condensed italique très grasse + Barlow
+       LAYOUT ordinateur : scène 60 % à gauche, grille de cartes à droite ; téléphone : scène, infos, cartes en ruban */
+    html, body { height: 100%; }
+    body { overflow: hidden; --sel: var(--accent); }
+    @media (max-width: 860px) { body { overflow: auto; } }
+
+    /* ---------- Fond animé ---------- */
+    .fond { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .fond .rayures {
+      position: absolute; inset: -200px;
+      background: repeating-linear-gradient(-58deg, rgba(255,255,255,.035) 0 2px, transparent 2px 26px);
+      animation: glisse 6s linear infinite;
     }
-    .intro { color: var(--texte-doux); max-width: 52ch; margin: 0 0 48px; line-height: 1.55; }
-    .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    @keyframes glisse { to { transform: translate(52px, 0); } }
+    .fond .lueur {
+      position: absolute; width: 70vmax; height: 70vmax; right: -20vmax; top: -25vmax; border-radius: 50%;
+      background: radial-gradient(closest-side, color-mix(in srgb, var(--sel) 22%, transparent), transparent);
+      transition: background .6s ease;
+    }
+    .fond .trame {
+      position: absolute; inset: 0;
+      background: radial-gradient(rgba(255,255,255,.09) 1px, transparent 1.6px) 0 0 / 9px 9px;
+      -webkit-mask-image: linear-gradient(115deg, transparent 45%, #000 100%);
+      mask-image: linear-gradient(115deg, transparent 45%, #000 100%);
+    }
+    .bandeau {
+      position: absolute; left: -10%; width: 120%; white-space: nowrap; overflow: hidden;
+      font: italic 900 clamp(60px, 11vw, 150px)/1 var(--police-titre); text-transform: uppercase;
+      color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.07); letter-spacing: -.01em;
+      transform: rotate(-8deg);
+    }
+    .bandeau span { display: inline-block; animation: defile 60s linear infinite; padding-right: .4em; }
+    .bandeau.b1 { top: 6%; }
+    .bandeau.b2 { bottom: 4%; }
+    .bandeau.b2 span { animation-direction: reverse; animation-duration: 80s; }
+    @keyframes defile { to { transform: translateX(-50%); } }
+
+    /* ---------- Barre du haut ---------- */
+    .barre {
+      position: relative; z-index: 2; display: flex; align-items: center; gap: 14px;
+      padding: max(14px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
+      height: 64px;
+    }
+    .marque { display: flex; align-items: center; gap: 10px; }
+    .marque b { font: italic 800 24px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .01em; }
+    .marque small { color: var(--texte-doux); font-size: 13px; border-left: 1px solid var(--bord); padding-left: 10px; }
+    .compteur { margin-left: auto; display: flex; align-items: baseline; gap: 6px; font: 700 15px/1 var(--police-titre); color: var(--texte-doux); }
+    .compteur strong { font: italic 900 30px/1 var(--police-titre); color: var(--texte); }
+
+    /* ---------- Écran ---------- */
+    .ecran {
+      position: relative; z-index: 1; height: calc(100% - 64px - 52px);
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px;
+      padding: 18px max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
+    }
+    .scene { position: relative; min-height: 0; display: grid; }
+    .cadre {
+      position: relative; overflow: hidden; background: #000;
+      clip-path: polygon(0 0, calc(100% - 70px) 0, 100% 70px, 100% 100%, 46px 100%, 0 calc(100% - 46px));
+    }
+    .cadre canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .cadre::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, transparent 28%, transparent 48%, rgba(5,5,8,.92) 100%);
+    }
+    .balayage { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--sel); transform: translateX(-130%) skewX(-18deg); }
+    .balayage.actif { animation: balaie .55s cubic-bezier(.7,0,.3,1); }
+    @keyframes balaie { 0% { transform: translateX(-130%) skewX(-18deg); } 50% { transform: translateX(0) skewX(-18deg); } 100% { transform: translateX(130%) skewX(-18deg); } }
+    .coin { position: absolute; z-index: 2; width: 26px; height: 26px; border: 3px solid var(--sel); pointer-events: none; transition: border-color .4s; }
+    .coin.hg { top: -6px; left: -6px; border-right: 0; border-bottom: 0; }
+    .coin.bd { bottom: -6px; right: -6px; border-left: 0; border-top: 0; }
+    .direct {
+      position: absolute; z-index: 2; top: 16px; left: 16px; display: flex; align-items: center; gap: 8px;
+      background: rgba(0,0,0,.6); padding: 6px 14px 6px 10px; font: 700 14px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .06em;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    }
+    .direct i { width: 8px; height: 8px; border-radius: 50%; background: var(--rose); animation: clignote 1.2s steps(2) infinite; }
+    @keyframes clignote { 50% { opacity: .2; } }
+    .numero {
+      position: absolute; z-index: 1; right: 30px; top: 70px; pointer-events: none;
+      font: italic 900 clamp(90px, 13vw, 190px)/.8 var(--police-titre); color: transparent;
+      -webkit-text-stroke: 2px color-mix(in srgb, var(--sel) 75%, transparent);
+    }
+    .infos { position: absolute; z-index: 2; left: 34px; right: 34px; bottom: 30px; display: grid; gap: 12px; justify-items: start; }
+    .infos h1 {
+      margin: 0; font: italic 900 clamp(44px, 6.4vw, 92px)/.88 var(--police-titre); text-transform: uppercase; letter-spacing: -.015em;
+      text-shadow: 0 4px 30px rgba(0,0,0,.5);
+    }
+    .infos p { margin: 0; max-width: 54ch; color: #d9dbd5; font-size: 16.5px; line-height: 1.5; }
+    .puces { display: flex; flex-wrap: wrap; gap: 6px; }
+    .puces span {
+      font: 700 13px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .08em;
+      padding: 6px 12px; background: rgba(255,255,255,.1); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    }
+    .puces span:first-child { background: var(--sel); color: var(--accent-encre); }
+    .lancer {
+      margin-top: 4px; display: inline-flex; align-items: center; gap: 12px; text-decoration: none;
+      background: var(--accent); color: var(--accent-encre); padding: 14px 30px 14px 24px;
+      font: italic 800 22px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .02em;
+      clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+      transition: transform .15s ease, background .15s;
+    }
+    .lancer:hover { transform: translateX(4px); background: #e6ff73; }
+    .lancer svg { flex: none; }
+
+    /* ---------- Cartes ---------- */
+    .selection { min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+    .selection h2 {
+      margin: 0; display: flex; align-items: center; gap: 10px;
+      font: italic 800 26px/1 var(--police-titre); text-transform: uppercase;
+    }
+    .selection h2::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, var(--bord), transparent); }
+    .cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-content: start; overflow-y: auto; padding: 8px 6px 10px; margin: -8px -6px; }
     .carte {
-      display: block; text-decoration: none; border: 1px solid var(--bord);
-      border-radius: var(--rayon); overflow: hidden; background: var(--surface);
-      transition: transform .2s ease, border-color .2s ease;
+      position: relative; aspect-ratio: 3 / 4; border: 0; padding: 0; cursor: pointer; text-align: left;
+      background: var(--fond-2); color: var(--texte); --c: var(--accent);
+      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+      transition: transform .18s ease, filter .18s ease;
+      filter: saturate(.55) brightness(.72);
     }
-    .carte:hover, .carte:focus-visible { transform: translateY(-3px); border-color: rgba(255,255,255,.3); }
-    .vignette { aspect-ratio: 16 / 9; position: relative; }
-    .vignette canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .contenu { padding: 16px 18px 18px; }
-    .contenu h2 { margin: 0 0 6px; font-size: 1.15rem; font-weight: 600; }
-    .contenu p { margin: 0 0 12px; color: var(--texte-doux); line-height: 1.5; font-size: .95rem; }
-    .meta { display: flex; gap: 6px; flex-wrap: wrap; font-size: .78rem; color: var(--texte-doux); }
-    .meta span { border: 1px solid var(--bord); border-radius: 99px; padding: 2px 9px; }
+    .carte:hover { filter: saturate(.9) brightness(.95); transform: translateY(-3px); }
+    .carte[aria-selected=true] { filter: none; transform: translateY(-5px); }
+    .carte .vign { position: absolute; inset: 0; }
+    .carte .vign svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .carte .pied {
+      position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 10px 12px;
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,.92) 55%);
+    }
+    .carte .pied b { display: block; font: italic 800 clamp(17px, 1.6vw, 22px)/1 var(--police-titre); text-transform: uppercase; }
+    .carte .pied small { display: block; margin-top: 5px; font: 700 12px/1 var(--police-titre); color: var(--c); letter-spacing: .1em; text-transform: uppercase; }
+    .carte .no { position: absolute; top: 8px; left: 10px; font: italic 900 22px/1 var(--police-titre); color: rgba(255,255,255,.92); }
+    .carte .barre-c { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--c); transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
+    .carte[aria-selected=true] .barre-c { transform: scaleX(1); }
+    .carte::after { content: ""; position: absolute; inset: 0; border: 2px solid transparent; pointer-events: none; transition: border-color .2s; }
+    .carte[aria-selected=true]::after { border-color: var(--c); }
+    .carte.verrou { cursor: default; filter: none; background: repeating-linear-gradient(-45deg, rgba(255,255,255,.035) 0 8px, transparent 8px 16px), #101014; }
+    .carte.verrou:hover { transform: none; }
+    .carte.verrou .centre { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; color: rgba(255,255,255,.3); font: 700 13px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .12em; }
+
+    .panneau-fiche {
+      margin-top: auto; background: rgba(255,255,255,.04); border-left: 3px solid var(--sel); padding: 14px 18px 16px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    }
+    .panneau-fiche h3 { margin: 0 0 10px; font: italic 800 18px/1 var(--police-titre); text-transform: uppercase; color: var(--sel); letter-spacing: .04em; }
+    .panneau-fiche dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; font-size: 15px; }
+    .panneau-fiche dt { color: var(--texte-doux); }
+    .panneau-fiche dd { margin: 0; font-weight: 500; }
+
+    /* ---------- Bas ---------- */
+    .aide {
+      position: relative; z-index: 2; height: 52px; display: flex; align-items: center; justify-content: flex-end; gap: 22px;
+      padding: 0 max(24px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(24px, env(safe-area-inset-left));
+      color: var(--texte-doux); font: 600 14px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .06em;
+    }
+    .aide > span { display: inline-flex; align-items: center; gap: 6px; }
+    .touche { display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 5px; border: 1px solid var(--bord); background: rgba(255,255,255,.06); color: var(--texte); }
+
+    /* ---------- Téléphone et tablette ---------- */
+    @media (max-width: 860px) {
+      .ecran { height: auto; grid-template-columns: minmax(0, 1fr); gap: 18px; padding-bottom: 28px; }
+      .scene { height: min(70vh, 580px); }
+      .cartes { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 34%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; }
+      .carte { scroll-snap-align: start; }
+      .aide { display: none; }
+      .marque small { display: none; }
+      .infos { left: 20px; right: 20px; bottom: 22px; }
+      .infos p { font-size: 15.5px; }
+      .numero { top: 56px; right: 18px; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Expérimentations</h1>
-    <p class="intro">Un carnet de petites expériences visuelles et interactives, ajoutées au fil du temps.</p>
-    <div class="grille" id="grille"></div>
+  <div class="fond" aria-hidden="true">
+    <div class="rayures"></div>
+    <div class="lueur"></div>
+    <div class="trame"></div>
+    <div class="bandeau b1"><span id="defile1"></span></div>
+    <div class="bandeau b2"><span id="defile2"></span></div>
+  </div>
+
+  <header class="barre">
+    <div class="marque">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24L13 4h6L9 24z" fill="#d4ff2a"/><path d="M15 24L25 4h3L18 24z" fill="#f3f4f0"/></svg>
+      <b>Expérimentations</b>
+      <small>Carnet d'expériences visuelles</small>
+    </div>
+    <div class="compteur"><strong id="cpt-sel">01</strong>/ <span id="cpt-total">01</span></div>
+  </header>
+
+  <main class="ecran">
+    <section class="scene" aria-live="polite">
+      <div class="cadre">
+        <canvas id="apercu" aria-label="Aperçu en direct de l'expérience choisie"></canvas>
+        <div class="direct"><i></i>Aperçu en direct</div>
+        <div class="numero" id="numero">01</div>
+        <div class="infos">
+          <h1 id="titre">Expérience</h1>
+          <p id="resume"></p>
+          <div class="puces" id="puces"></div>
+          <a class="lancer" id="lancer" href="#">
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2l12 7-12 7z" fill="currentColor"/></svg>
+            Lancer l'expérience
+          </a>
+        </div>
+        <div class="balayage" id="balayage"></div>
+      </div>
+      <i class="coin hg"></i><i class="coin bd"></i>
+    </section>
+
+    <aside class="selection">
+      <h2>Sélection</h2>
+      <div class="cartes" id="cartes" role="listbox" aria-label="Expériences"></div>
+      <section class="panneau-fiche">
+        <h3>Fiche</h3>
+        <dl id="fiche"></dl>
+      </section>
+    </aside>
   </main>
-  <script type="module">
-    import { experiences } from "./experiences.js";
-    const grille = document.getElementById("grille");
-    const dateFr = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-    for (const e of [...experiences].sort((a, b) => b.date.localeCompare(a.date))) {
-      const a = document.createElement("a");
-      a.className = "carte";
-      a.href = `experiences/${e.slug}/index.html`;
-      a.innerHTML = `
-        <div class="vignette" style="background:${e.vignette}"></div>
-        <div class="contenu">
-          <h2></h2><p></p>
-          <div class="meta"><span>${dateFr.format(new Date(e.date))}</span>${e.tags.map(t => `<span>${t}</span>`).join("")}</div>
-        </div>`;
-      a.querySelector("h2").textContent = e.titre;
-      a.querySelector("p").textContent = e.resume;
-      grille.append(a);
-    }
-  </script>
+
+  <footer class="aide">
+    <span>
+      <span class="touche"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M8 2L4 6l4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+      <span class="touche"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+      Choisir
+    </span>
+    <span>
+      <span class="touche"><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M12 1v5H3M6 3L3 6l3 3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+      Lancer
+    </span>
+  </footer>
+
+  <script type="module" src="accueil/accueil.js"></script>
 </body>
 </html>

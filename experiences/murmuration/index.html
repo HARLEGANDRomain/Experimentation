@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Murmuration</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../commun/base.css">
   <style>
     html, body { height: 100%; overflow: hidden; }
@@ -65,6 +65,7 @@
     .interrupteurs button[aria-pressed=true] { background: rgba(255,184,138,.18); border-color: rgba(255,184,138,.5); }
     .astuce { color: var(--texte-doux); font-size: .8rem; line-height: 1.45; margin: 0; }
   </style>
+  <link rel="stylesheet" href="../../commun/experience.css">
 </head>
 <body>
   <canvas id="ciel"></canvas>
@@ -72,7 +73,7 @@
 
   <header class="titre">
     <a href="../../index.html"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7H2M6 3L2 7l4 4"/></svg>Expérimentations</a>
-    <h1>Murmuration</h1>
+    <h1 data-num="01">Murmuration</h1>
   </header>
 
   <section class="panneau" id="panneau">
@@ -109,5 +110,6 @@
   </section>
 
   <script type="module" src="main.js"></script>
+  <script type="module" src="../../commun/experience.js"></script>
 </body>
 </html>

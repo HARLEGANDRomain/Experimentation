@@ -1,0 +1,62 @@
+/* Habillage commun des pages d'expérience, assorti à l'écran de sélection.
+   Chargé après le style propre à chaque page pour le remplacer. */
+
+body .titre { align-items: center; gap: 12px; }
+body .titre a {
+  opacity: 1; border: 0; border-radius: 0; backdrop-filter: none;
+  background: var(--accent); color: var(--accent-encre);
+  padding: 8px 18px 8px 12px; gap: 8px;
+  font: italic 800 15px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .03em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  transition: transform .15s ease;
+}
+body .titre a:hover { transform: translateX(-3px); }
+body .titre h1 {
+  font: italic 900 clamp(1.7rem, 4.2vw, 2.7rem)/.9 var(--police-titre); text-transform: uppercase; letter-spacing: -.01em;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .55);
+}
+body .titre h1::before {
+  content: attr(data-num); margin-right: .3em; color: transparent;
+  -webkit-text-stroke: 1.5px var(--accent);
+}
+
+body .panneau, body .verre {
+  border-radius: 0; border: 1px solid rgba(255, 255, 255, .1); border-left: 3px solid var(--accent);
+  background: rgba(10, 10, 13, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+body .panneau { clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); }
+body .entete strong { font: italic 800 19px/1 var(--police-titre); text-transform: uppercase; color: var(--accent); letter-spacing: .03em; }
+body .fps { font: 600 14px/1 var(--police-titre); letter-spacing: .05em; }
+body .bouton-icone { border-radius: 0; background: rgba(255, 255, 255, .06); }
+body .ligne-tete { font: 600 15px/1.1 var(--police-titre); text-transform: uppercase; letter-spacing: .05em; }
+body .ligne-tete output { font: 700 16px/1.1 var(--police-titre); color: var(--texte); }
+
+body .segments { border-radius: 0; background: rgba(255, 255, 255, .05); }
+body .segments button { border-radius: 0; font: 700 15px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .04em; padding: 8px 0; }
+body .segments button[aria-pressed=true] { background: var(--accent); color: var(--accent-encre); }
+
+body .interrupteurs button, body .presets button, body .actions button {
+  border-radius: 0; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04);
+  font: 700 15px/1.05 var(--police-titre); text-transform: uppercase; letter-spacing: .04em;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+body .interrupteurs button:hover, body .presets button:hover, body .actions button:hover { background: rgba(255, 255, 255, .1); }
+body .interrupteurs button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-encre); }
+
+body input[type=range] { -webkit-appearance: none; appearance: none; height: 22px; background: none; }
+body input[type=range]::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, var(--accent) var(--rempli, 50%), rgba(255, 255, 255, .15) var(--rempli, 50%)); }
+body input[type=range]::-moz-range-track { height: 4px; background: rgba(255, 255, 255, .15); }
+body input[type=range]::-moz-range-progress { height: 4px; background: var(--accent); }
+body input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 20px; margin-top: -8px; background: var(--texte); border: 0; transform: skewX(-14deg); }
+body input[type=range]::-moz-range-thumb { width: 12px; height: 20px; background: var(--texte); border: 0; border-radius: 0; }
+
+body .outils { border-radius: 0; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding: 5px 18px; }
+body .outils button { border-radius: 0; font: 700 14px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .05em; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+body .outils button[aria-pressed=true] { background: var(--accent); color: var(--accent-encre); }
+
+body .astuce { font-size: 14px; color: #d0d2cc; }
+
+@media (max-width: 600px) {
+  body .titre { flex-wrap: wrap; row-gap: 8px; }
+  body .panneau.verre { top: calc(max(16px, env(safe-area-inset-top)) + 92px); }
+}

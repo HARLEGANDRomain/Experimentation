@@ -1,14 +1,21 @@
-/* Styles partagés par toutes les expérimentations */
+/* Styles partagés par toutes les expérimentations.
+   Direction : écran de sélection de jeu d'action, noir profond, citron électrique,
+   typographie condensée en italique, coins coupés. */
 :root {
-  --fond: #0e1220;
-  --surface: rgba(255, 255, 255, 0.06);
-  --surface-forte: rgba(14, 18, 32, 0.62);
+  --fond: #0b0b0e;
+  --fond-2: #15151a;
+  --surface: rgba(255, 255, 255, 0.05);
+  --surface-forte: rgba(10, 10, 13, 0.86);
   --bord: rgba(255, 255, 255, 0.14);
-  --texte: #eef1f8;
-  --texte-doux: #aab3c8;
-  --accent: #ffb88a;
-  --rayon: 14px;
-  --police: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --texte: #f3f4f0;
+  --texte-doux: #a3a6a0;
+  --accent: #d4ff2a;
+  --accent-encre: #0b0b0e;
+  --rose: #ff3d7f;
+  --rayon: 0px;
+  --coupe: 12px;
+  --police: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --police-titre: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   color-scheme: dark;
 }
 
@@ -25,3 +32,9 @@ html, body {
 a { color: inherit; }
 
 button, input, select { font: inherit; color: inherit; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
