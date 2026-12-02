@@ -78,6 +78,8 @@ canvas.addEventListener("pointerdown", (e) => {
   canvas.setPointerCapture(e.pointerId);
   const x = e.clientX, y = e.clientY;
   pointeur.x = x; pointeur.y = y; pointeur.bas = true;
+  // toucher la toile pendant le tissage la termine d'un coup, pour pouvoir jouer avec
+  if (T.enConstruction()) T.terminerConstruction();
   if (etat.outil === "tisser") {
     const s = sonder(x, y);
     const a = resoudre(s);

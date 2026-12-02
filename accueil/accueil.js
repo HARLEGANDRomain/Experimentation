@@ -2,48 +2,43 @@ import { experiences } from "../experiences.js";
 import { creerApercu } from "./apercus.js";
 
 const $ = (id) => document.getElementById(id);
-const liste = [...experiences].sort((a, b) => a.date.localeCompare(b.date) || 0);
+const liste = [...experiences].sort((a, b) => a.date.localeCompare(b.date));
 const num = (i) => String(i + 1).padStart(2, "0");
+const mobile = () => window.matchMedia("(max-width: 860px)").matches;
+const dateFr = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
-// ---------- Bandeaux qui défilent en fond ----------
-{
-  const mots = ["Expérimentations", ...liste.map((e) => e.titre)].join("  /  ");
-  $("defile1").textContent = (mots + "  /  ").repeat(4);
-  $("defile2").textContent = ("Simulation  /  Physique  /  Génératif  /  Interactif  /  ").repeat(4);
-}
+// ---------- Bandeau qui défile sur la scène ----------
+$("defile").textContent = ([...liste.map((e) => e.titre), "Expérimentations"].join("  /  ") + "  /  ").repeat(5);
 
-// ---------- Vignettes dessinées des cartes ----------
+// ---------- Vignettes dessinées des cartes (format paysage) ----------
 function alea(g) { let s = g; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-
 const GLYPHES = {
   murmuration() {
-    const r = alea(7); let oiseaux = "";
-    for (let i = 0; i < 70; i++) {
-      const t = i / 70 * Math.PI * 2;
-      const x = 60 + Math.sin(t) * 38 + (r() - 0.5) * 14, y = 66 + Math.sin(2 * t) * 22 + (r() - 0.5) * 12;
-      const s = 1.2 + r() * 1.6, a = Math.cos(t) * 30;
-      oiseaux += `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${s.toFixed(2)})" d="M-3 -1L0 0.6L3 -1L0 0.2z"/>`;
+    const r = alea(7); let o = "";
+    for (let i = 0; i < 90; i++) {
+      const t = i / 90 * Math.PI * 2;
+      const x = 200 + Math.sin(t) * 70 + (r() - 0.5) * 20, y = 52 + Math.sin(2 * t) * 22 + (r() - 0.5) * 12;
+      const s = 1.3 + r() * 1.6;
+      o += `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(Math.cos(t) * 30).toFixed(0)}) scale(${s.toFixed(2)})" d="M-3 -1L0 .6L3 -1L0 .2z"/>`;
     }
-    return `<svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <circle cx="84" cy="126" r="30" fill="rgba(255,214,160,.55)"/>
-      <path d="M0 132 Q30 120 60 128 T120 124 V160 H0z" fill="#1a1424"/>
-      <g fill="#120f1c">${oiseaux}</g></svg>`;
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <circle cx="240" cy="112" r="46" fill="rgba(255,214,160,.6)"/>
+      <path d="M0 104 Q80 92 150 100 T300 96 V120 H0z" fill="#1a1424"/><g fill="#120f1c">${o}</g></svg>`;
   },
   toile() {
-    let rayons = "", spirale = "";
-    const cx = 60, cy = 64, n = 14;
-    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; rayons += `M${cx} ${cy}L${(cx + Math.cos(a) * 70).toFixed(1)} ${(cy + Math.sin(a) * 70).toFixed(1)}`; }
-    for (let j = 1; j < 9; j++) {
-      const R = 6 + j * 6.5; let d = "";
+    let ray = "", spi = "";
+    const cx = 215, cy = 58, n = 16;
+    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; ray += `M${cx} ${cy}L${(cx + Math.cos(a) * 90).toFixed(1)} ${(cy + Math.sin(a) * 90).toFixed(1)}`; }
+    for (let j = 1; j < 10; j++) {
+      const R = 6 + j * 7.5; let d = "";
       for (let k = 0; k <= n; k++) { const a = k / n * Math.PI * 2; d += (k ? "L" : "M") + (cx + Math.cos(a) * R).toFixed(1) + " " + (cy + Math.sin(a) * R).toFixed(1); }
-      spirale += d;
+      spi += d;
     }
-    return `<svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <path d="M-5 10 Q50 0 125 18" stroke="#1b130e" stroke-width="5" fill="none"/>
-      <path d="${rayons}" stroke="rgba(222,232,244,.75)" stroke-width=".7" fill="none"/>
-      <path d="${spirale}" stroke="rgba(244,236,220,.55)" stroke-width=".6" fill="none"/>
-      <g transform="translate(60 64)"><ellipse cx="0" cy="5" rx="4.5" ry="5.5" fill="#5a3a1f"/><ellipse cx="0" cy="-2.5" rx="3" ry="2.8" fill="#2b1d12"/>
-      <path d="M-2-3L-9-8M-2-2L-10-1M-2 0L-9 6M-2 1L-7 11M2-3L9-8M2-2L10-1M2 0L9 6M2 1L7 11" stroke="#2b1d12" stroke-width="1.1"/></g></svg>`;
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <path d="${ray}" stroke="rgba(222,232,244,.7)" stroke-width=".8" fill="none"/>
+      <path d="${spi}" stroke="rgba(244,236,220,.5)" stroke-width=".7" fill="none"/>
+      <g transform="translate(${cx} ${cy})"><ellipse cx="0" cy="6" rx="5" ry="6" fill="#5a3a1f"/><ellipse cx="0" cy="-3" rx="3.4" ry="3" fill="#2b1d12"/>
+      <path d="M-2-3L-10-9M-2-2L-11-1M-2 0L-10 7M-2 1L-8 12M2-3L10-9M2-2L11-1M2 0L10 7M2 1L8 12" stroke="#2b1d12" stroke-width="1.2"/></g></svg>`;
   },
 };
 
@@ -54,27 +49,52 @@ const elements = liste.map((e, i) => {
   b.className = "carte"; b.type = "button";
   b.setAttribute("role", "option");
   b.style.setProperty("--c", e.couleur || "var(--accent)");
-  b.innerHTML = `<div class="vign" style="background:${e.vignette}">${GLYPHES[e.slug] ? GLYPHES[e.slug]() : ""}</div>
-    <span class="no">${num(i)}</span>
-    <div class="pied"><b></b><small></small></div><i class="barre-c"></i>`;
+  b.innerHTML = `<div class="redresse"><div class="vign" style="background:${e.vignette}">${GLYPHES[e.slug] ? GLYPHES[e.slug]() : ""}</div><div class="degrade"></div></div>
+    <span class="no">${num(i)}</span><div class="texte"><b></b><small></small></div>`;
   b.querySelector("b").textContent = e.titre;
-  b.querySelector("small").textContent = e.tags[0] || "";
-  b.addEventListener("click", () => choisir(i));
+  b.querySelector("small").textContent = e.tags.slice(0, 2).join(" / ");
+  b.addEventListener("click", () => { if (mobile() && courant === i) location.href = lien(e); else choisir(i); });
   b.addEventListener("dblclick", () => { location.href = lien(e); });
+  b.addEventListener("pointerenter", () => montrerFiche(i, b));
+  b.addEventListener("focus", () => montrerFiche(i, b));
+  b.addEventListener("pointerleave", cacherFiche);
+  b.addEventListener("blur", cacherFiche);
   cartes.append(b);
   return b;
 });
-const vides = Math.max(6, Math.ceil((liste.length + 1) / 3) * 3) - liste.length;
-for (let k = 0; k < vides; k++) {
+for (let k = 0; k < Math.max(2, 5 - liste.length); k++) {
   const d = document.createElement("div");
   d.className = "carte verrou"; d.setAttribute("aria-hidden", "true");
-  d.innerHTML = `<span class="no" style="color:rgba(255,255,255,.18)">${num(liste.length + k)}</span><div class="centre">
-    <svg width="22" height="24" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="10" width="16" height="12"/><path d="M7 10V7a4 4 0 0 1 8 0v3"/></svg>Bientôt</div>`;
+  d.innerHTML = `<div class="redresse"></div><span class="no">${num(liste.length + k)}</span><div class="texte"><b>
+    <svg width="16" height="18" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="10" width="16" height="12"/><path d="M7 10V7a4 4 0 0 1 8 0v3"/></svg>Bientôt</b></div>`;
   cartes.append(d);
 }
-$("cpt-total").textContent = num(liste.length - 1);
 
 function lien(e) { return `experiences/${e.slug}/index.html`; }
+
+// ---------- Fiche ----------
+const fiche = $("fiche");
+function remplirFiche(i) {
+  const e = liste[i];
+  fiche.style.setProperty("--c", e.couleur || "var(--accent)");
+  fiche.innerHTML = `<h3></h3><p></p><dl></dl>`;
+  fiche.querySelector("h3").textContent = `${num(i)}  ${e.titre}`;
+  fiche.querySelector("p").textContent = e.tags.join(" / ");
+  const dl = fiche.querySelector("dl");
+  for (const [k, v] of [["Ajoutée le", dateFr.format(new Date(e.date))], ...(e.fiche || [])]) {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = k; dd.textContent = v; dl.append(dt, dd);
+  }
+}
+function montrerFiche(i, el) {
+  if (mobile()) return;
+  remplirFiche(i);
+  const r = el.getBoundingClientRect(), h = fiche.offsetHeight || 200;
+  fiche.style.left = Math.max(16, r.left - 350) + "px";
+  fiche.style.top = Math.min(window.innerHeight - h - 16, Math.max(16, r.top + r.height / 2 - h / 2)) + "px";
+  fiche.classList.add("visible");
+}
+function cacherFiche() { if (!mobile()) fiche.classList.remove("visible"); }
 
 // ---------- Sélection ----------
 let courant = -1, apercu = null;
@@ -89,30 +109,23 @@ function choisir(i, sansEffet) {
   $("titre").textContent = e.titre;
   $("resume").textContent = e.resume;
   $("numero").textContent = num(i);
-  $("cpt-sel").textContent = num(i);
+  $("compteur").textContent = `${num(i)} / ${num(liste.length - 1)}`;
   $("puces").innerHTML = "";
   for (const t of e.tags) { const s = document.createElement("span"); s.textContent = t; $("puces").append(s); }
   $("lancer").href = lien(e);
+  if (mobile()) remplirFiche(i);
   try { localStorage.setItem("experience-choisie", e.slug); } catch {}
   if (!sansEffet) {
     const b = $("balayage"); b.classList.remove("actif"); void b.offsetWidth; b.classList.add("actif");
-    setTimeout(() => brancher(e), 260);
+    setTimeout(() => brancher(e), 280);
+    if (cartes.scrollWidth > cartes.clientWidth + 4) cartes.scrollTo({ left: elements[i].offsetLeft - 30, behavior: "smooth" });
   } else brancher(e);
-  // fiche technique sous les cartes
-  const dateFr = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  const lignes = [["Ajoutée le", dateFr.format(new Date(e.date))], ...(e.fiche || [])];
-  $("fiche").innerHTML = "";
-  for (const [k, v] of lignes) {
-    const dt = document.createElement("dt"), dd = document.createElement("dd");
-    dt.textContent = k; dd.textContent = v; $("fiche").append(dt, dd);
-  }
-  if (!sansEffet && cartes.scrollWidth > cartes.clientWidth + 4) cartes.scrollTo({ left: elements[i].offsetLeft - 8, behavior: "smooth" });
 }
 
 function brancher(e) {
   apercu = creerApercu(e.slug, canvas);
   if (apercu) taille();
-  else { const c = canvas.getContext("2d"); c.clearRect(0, 0, canvas.width, canvas.height); }
+  else canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
 }
 
 function taille() {
@@ -122,13 +135,13 @@ function taille() {
 new ResizeObserver(() => taille()).observe(canvas);
 
 window.addEventListener("keydown", (ev) => {
-  if (ev.key === "ArrowRight" || ev.key === "ArrowDown") { ev.preventDefault(); choisir(Math.min(liste.length - 1, courant + 1)); }
-  else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") { ev.preventDefault(); choisir(Math.max(0, courant - 1)); }
+  if (ev.key === "ArrowDown" || ev.key === "ArrowRight") { ev.preventDefault(); choisir(Math.min(liste.length - 1, courant + 1)); }
+  else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") { ev.preventDefault(); choisir(Math.max(0, courant - 1)); }
   else if (ev.key === "Enter" && courant >= 0 && document.activeElement?.tagName !== "A") location.href = lien(liste[courant]);
 });
 
 let depart = liste.length - 1;
-try { const s = localStorage.getItem("experience-choisie"); const k = liste.findIndex((e) => e.slug === s); if (k >= 0) depart = k; } catch {}
+try { const k = liste.findIndex((e) => e.slug === localStorage.getItem("experience-choisie")); if (k >= 0) depart = k; } catch {}
 choisir(depart, true);
 
 // ---------- Boucle à 60 Hz, pas fixe ----------

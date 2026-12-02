@@ -238,8 +238,10 @@ export function chargerPrereglage(cle, T, D, W, H, anime) {
     }
     t += dur;
   }
-  // Les nœuds porteurs restent figés jusqu'à la fin, pour que rien ne pende pendant le tissage
-  for (const r of res) for (const p of r.noeuds) T.naiss[p] = t;
+  // Pendant le tissage, toute la toile reste figée à sa place : les fils apparaissent un à un
+  // exactement où l'araignée les pose. La physique démarre d'un coup à la fin, quand la
+  // toile est complète (une toile à moitié finie, simulée, se déforme dans tous les sens).
+  for (let i = 0; i < T.n; i++) T.naiss[i] = t;
   T.trajet = trajet;
   T.finConstruction = t;
   T.version++;
