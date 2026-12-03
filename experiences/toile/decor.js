@@ -86,7 +86,7 @@ export function creerDecor(W, H) {
           for (let i = 0; i < n - 1; i++) {
             const t = i / (n - 1), l = s.l0 + (s.l1 - s.l0) * t;
             ctx.lineWidth = pass ? 1 : Math.max(2, l * 0.55);
-            ctx.strokeStyle = pass ? teinteAlpha(teinte, 0.45) : "#2a2c33";
+            ctx.strokeStyle = pass ? teinteAlpha(teinte, 0.5) : "#34373f";
             const o = pass ? -l * 0.25 : 0;
             ctx.moveTo(s.pts[i][0], s.pts[i][1] + o); ctx.lineTo(s.pts[i + 1][0], s.pts[i + 1][1] + o);
             ctx.stroke(); ctx.beginPath();

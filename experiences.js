@@ -12,7 +12,7 @@ export const experiences = [
     couleur: "#ff9b6b",
     fiche: [["Étourneaux", "1 000 à 10 000"], ["Rendu", "WebGL, un seul appel de dessin"], ["Interaction", "Clic pour effrayer la nuée"]],
     // Fond de la vignette de la carte : le fond neutre du site, dans la teinte de l'expérience
-    vignette: "radial-gradient(circle at 72% 40%, rgba(255,155,107,.32) 0%, rgba(255,155,107,0) 60%), linear-gradient(180deg, #121318, #0a0a0d)",
+    vignette: "radial-gradient(circle at 72% 40%, rgba(255,155,107,.32) 0%, rgba(255,155,107,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
   },
   {
     slug: "toile",
@@ -22,6 +22,6 @@ export const experiences = [
     tags: ["physique", "verlet", "canvas"],
     couleur: "#8fe9ff",
     fiche: [["Outils", "Tisser, toucher, couper, mouche"], ["Préréglages", "Orbe, secteur ouvert, deux orbes, chaotique"], ["Rendu", "Canvas 2D, physique de Verlet"]],
-    vignette: "radial-gradient(circle at 72% 40%, rgba(143,233,255,.28) 0%, rgba(143,233,255,0) 60%), linear-gradient(180deg, #121318, #0a0a0d)",
+    vignette: "radial-gradient(circle at 72% 40%, rgba(143,233,255,.28) 0%, rgba(143,233,255,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
   },
 ];

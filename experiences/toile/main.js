@@ -13,7 +13,7 @@ const mouches = new Mouches(T);
 let D = null;
 
 const etat = {
-  outil: "tisser", typeFil: TYPE.SEC, rosee: true, anime: true, pause: false,
+  outil: "tisser", typeFil: TYPE.SEC, rosee: true, anime: true, pause: false, retisse: true, vide: false,
   dpr: 1, W: 0, H: 0, preset: "orbe", modifie: false,
 };
 
@@ -27,8 +27,10 @@ T.ecouteurs.push({
 function annuler() {
   const h = historique.pop();
   if (!h) return;
+  annulation = true; // annuler ses propres fils n'abîme pas la toile
   for (const c of h.cons) T.couper(c);
   for (const p of h.parts) T.tuerParticule(p);
+  annulation = false;
 }
 
 // ---------- Taille et chargement ----------
@@ -45,13 +47,26 @@ function redimensionner() {
 function charger(cle, anime) {
   chargerPrereglage(cle, T, D, etat.W, etat.H, anime);
   araignee.reinit(); mouches.vider(); historique = [];
-  etat.preset = cle; etat.modifie = false;
+  etat.preset = cle; etat.modifie = false; etat.vide = false;
 }
 
 function effacer() {
   T.vider(); araignee.reinit(); mouches.vider(); historique = [];
-  etat.modifie = true;
+  etat.modifie = true; etat.vide = true; // une toile effacée exprès n'est pas retissée
 }
+
+// ---------- Retissage ----------
+// Chaque fil coupé ou cassé devient une « plaie » que l'araignée va réparer elle-même :
+// elle marche jusqu'à l'un des bouts, file un nouveau fil jusqu'à l'autre, puis le retend
+// à sa longueur d'origine. Seuls les fils cassés sont retissés, le reste de la toile ne bouge pas.
+T.ecouteurs.push({
+  coupe(c) {
+    if (T.enConstruction() || etat.vide || annulation) return;
+    if (T.etat[T.ca[c]] === 2 || T.etat[T.cb[c]] === 2) return; // fil retiré, pas abîmé
+    araignee.signalerPlaie(c);
+  },
+});
+let annulation = false;
 
 // ---------- Accroches ----------
 function sonder(x, y, exclu = -1) {
@@ -193,6 +208,7 @@ interrupteur("araignee", (on) => { araignee.active = on; if (!on) araignee.reini
 interrupteur("rosee", (on) => { etat.rosee = on; });
 interrupteur("anime", (on) => { etat.anime = on; if (!on && T.enConstruction()) T.terminerConstruction(); });
 interrupteur("pause", (on) => { etat.pause = on; });
+interrupteur("retisse", (on) => { etat.retisse = on; araignee.retisse = on; if (!on) araignee.plaies = []; });
 
 $("replier").addEventListener("click", (e) => {
   const p = $("panneau"), replie = !p.classList.contains("replie");
@@ -282,6 +298,14 @@ function dessiner(tempsMs) {
     ctx.moveTo(x[i] + 1.6, y[i]); ctx.arc(x[i], y[i], 1.6, 0, Math.PI * 2);
   }
   ctx.fill();
+
+  // Retissage : fil en train d'être filé, puis fils réparés qui se retendent
+  ctx.strokeStyle = "rgba(212, 255, 42, 0.9)"; ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  const rep = araignee.mode === "retisse" ? araignee.rep : null;
+  if (rep) { ctx.moveTo(x[rep.de], y[rep.de]); ctx.lineTo(araignee.x, araignee.y); }
+  for (const r of araignee.tensions) { ctx.moveTo(x[ca[r.c]], y[ca[r.c]]); ctx.lineTo(x[cb[r.c]], y[cb[r.c]]); }
+  ctx.stroke();
 
   mouches.dessiner(ctx, tempsMs / 1000);
   araignee.dessiner(ctx);

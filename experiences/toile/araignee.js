@@ -24,6 +24,57 @@ export class Araignee {
     this.but = "repos"; this.repos = 3; this.errance = 0;
     this.proie = null; this.champ = null;
     this.pattes = null;
+    this.plaies = []; this.tensions = []; this.rep = null;
+    if (this.retisse === undefined) this.retisse = true;
+  }
+
+  // ---------- Retissage des fils cassés ----------
+  signalerPlaie(c) {
+    const T = this.T;
+    if (!this.retisse) return;
+    this.plaies.push({ a: T.ca[c], b: T.cb[c], L0: T.L0[c], type: T.ctype[c], t: T.t, essais: 0, attente: 0 });
+    if (this.but === "reparer") this.champ = null;
+  }
+  plaiesPretes() {
+    const T = this.T;
+    this.plaies = this.plaies.filter((p) => T.estVivante(p.a) && T.estVivante(p.b) && p.essais < 4);
+    return this.plaies.filter((p) => T.t >= p.attente);
+  }
+  commencerReparation(p, n) {
+    const T = this.T, m = p.a === n ? p.b : p.a;
+    this.plaies.splice(this.plaies.indexOf(p), 1);
+    const d = Math.hypot(T.x[m] - T.x[n], T.y[m] - T.y[n]);
+    this.mode = "retisse";
+    this.rep = { p, de: n, vers: m, k: 0, dur: Math.max(0.3, d / 110) };
+    this.x = T.x[n]; this.y = T.y[n];
+  }
+  retisser(dt) {
+    const T = this.T, r = this.rep;
+    if (!T.estVivante(r.de) || !T.estVivante(r.vers)) { this.rep = null; this.tomber(-1); return; }
+    r.k = Math.min(1, r.k + dt / r.dur);
+    // Elle traverse le vide en tirant sa soie derrière elle
+    const e = r.k * r.k * (3 - 2 * r.k);
+    this.x = lerp(T.x[r.de], T.x[r.vers], e); this.y = lerp(T.y[r.de], T.y[r.vers], e);
+    if (r.k < 1) return;
+    const d = Math.max(1, Math.hypot(T.x[r.vers] - T.x[r.de], T.y[r.vers] - T.y[r.de]));
+    // Nouveau fil posé à la longueur actuelle, puis retendu peu à peu jusqu'à sa longueur d'origine
+    const c = T.contrainte(r.de, r.vers, r.p.type, d);
+    T.cnaiss[c] = T.t;
+    this.tensions.push({ c, cible: r.p.L0 });
+    this.rep = null;
+    this.mode = "marche"; this.mettreSur(c, r.vers); this.position();
+    this.but = "repos"; this.repos = 0.25; this.champ = null;
+  }
+  retendre(dt) {
+    const T = this.T;
+    this.tensions = this.tensions.filter((r) => {
+      if (T.vivant[r.c] !== 1) return false;
+      const d = r.cible - T.L0[r.c];
+      // On raccourcit progressivement pour que la toile suive sans casser
+      const pas = Math.sign(d) * Math.min(Math.abs(d), Math.max(4, Math.abs(d) * 2.2) * dt);
+      T.L0[r.c] += pas;
+      return Math.abs(r.cible - T.L0[r.c]) > 0.05;
+    });
   }
 
   // ---------- Évènements de la toile ----------
@@ -106,6 +157,7 @@ export class Araignee {
   update(dt, mouches) {
     const T = this.T;
     const x0 = this.x, y0 = this.y;
+    this.retendre(dt);
     if (!this.active) { this.mode = "absente"; return; }
 
     if (this.mode === "absente") {
@@ -124,6 +176,7 @@ export class Araignee {
     }
 
     if (this.mode === "tisse") this.tisser(dt);
+    else if (this.mode === "retisse") this.retisser(dt);
     else if (this.mode === "marche") this.marcher(dt, mouches);
     else if (this.mode === "emballe") {
       this.position();
@@ -166,8 +219,17 @@ export class Araignee {
     const T = this.T;
     let sources;
     if (this.but === "proie" && this.proie) sources = [T.ca[this.proie.c], T.cb[this.proie.c]];
+    else if (this.but === "reparer") { sources = []; for (const p of this.plaiesPretes()) sources.push(p.a, p.b); }
     else { const h = T.noeudCentral(); this.cible = h; sources = [h]; }
     this.champ = { ...T.champ(sources), version: T.version, but: this.but, proie: this.proie, t: T.t };
+    if (this.but === "reparer") {
+      // Plaies hors d'atteinte (morceau détaché) : on réessaiera un peu plus tard
+      const a = T.ca[this.c], b = T.cb[this.c];
+      if (!isFinite(this.champ.dist[a]) && !isFinite(this.champ.dist[b])) {
+        for (const p of this.plaiesPretes()) { p.essais++; p.attente = T.t + 2; }
+        this.but = "moyeu"; this.champ = null;
+      }
+    }
   }
 
   marcher(dt, mouches) {
@@ -182,6 +244,12 @@ export class Araignee {
       if (best) { this.proie = best; this.but = "proie"; this.champ = null; }
       else if (this.but === "proie") { this.but = "moyeu"; this.champ = null; }
     }
+    // Des fils cassés à réparer ? On laisse la toile se calmer un instant avant d'y aller.
+    if (!this.proie && this.retisse) {
+      const pretes = this.plaiesPretes().filter((p) => T.t - p.t > 0.8);
+      if (pretes.length && this.but !== "reparer") { this.but = "reparer"; this.champ = null; }
+      else if (!pretes.length && this.but === "reparer") { this.but = "moyeu"; this.champ = null; }
+    }
     if (this.but === "repos") {
       this.repos -= dt;
       if (this.repos <= 0) { this.but = "errer"; this.errance = 5 + Math.random() * 8; }
@@ -193,7 +261,7 @@ export class Araignee {
 
     const a = T.ca[this.c], b = T.cb[this.c];
     const len = Math.max(0.5, Math.hypot(T.x[b] - T.x[a], T.y[b] - T.y[a]));
-    const vit = VITESSE * (this.but === "proie" ? 1.7 : this.but === "errer" ? 0.75 : 1);
+    const vit = VITESSE * (this.but === "proie" ? 1.7 : this.but === "reparer" ? 1.5 : this.but === "errer" ? 0.75 : 1);
 
     if (this.proie && this.proie.c === this.c) {
       const d = this.proie.u - this.t;
@@ -214,6 +282,10 @@ export class Araignee {
     if (this.but === "proie" && this.proie) {
       const pc = this.proie.c;
       if (T.ca[pc] === n || T.cb[pc] === n) { this.mettreSur(pc, n); return; }
+    }
+    if (this.but === "reparer") {
+      const p = this.plaiesPretes().find((p) => p.a === n || p.b === n);
+      if (p) { this.commencerReparation(p, n); return; }
     }
     if (this.but === "moyeu" && n === this.cible) { this.but = "repos"; this.repos = 4 + Math.random() * 7; return; }
     if (this.champ && this.but !== "errer") {
@@ -300,7 +372,7 @@ export class Araignee {
   majPattes(dt) {
     const T = this.T;
     if (!this.pattes) this.initPattes();
-    const enAir = this.mode === "chute" || this.mode === "tenue";
+    const enAir = this.mode === "chute" || this.mode === "tenue" || this.mode === "retisse";
     const enCours = [0, 0];
     for (const p of this.pattes) if (p.phase < 1) enCours[p.groupe]++;
     for (const p of this.pattes) {
