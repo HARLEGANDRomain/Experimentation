@@ -24,4 +24,14 @@ export const experiences = [
     fiche: [["Outils", "Tisser, toucher, couper, mouche"], ["Préréglages", "Orbe, secteur ouvert, deux orbes, chaotique"], ["Rendu", "Canvas 2D, physique de Verlet"]],
     vignette: "radial-gradient(circle at 72% 40%, rgba(143,233,255,.28) 0%, rgba(143,233,255,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
   },
+  {
+    slug: "metro",
+    titre: "Lignes de métro",
+    resume: "Trace tes lignes de métro entre les stations et regarde les voyageurs s'y retrouver, correspondances comprises.",
+    date: "2026-12-03",
+    tags: ["simulation", "réseau", "canvas"],
+    couleur: "#c29bff",
+    fiche: [["Outils", "Tracer, station, gomme"], ["Situations", "Premiers pas, centre dense, fleuve, couronne, réseau en service"], ["Voyageurs", "Itinéraires avec correspondances"]],
+    vignette: "radial-gradient(circle at 72% 40%, rgba(194,155,255,.3) 0%, rgba(194,155,255,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
+  },
 ];

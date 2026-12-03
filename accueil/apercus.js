@@ -7,10 +7,15 @@ import { Toile, TYPE } from "../experiences/toile/physique.js";
 import { creerDecor } from "../experiences/toile/decor.js";
 import { chargerPrereglage } from "../experiences/toile/prereglages.js";
 import { Araignee, Mouches } from "../experiences/toile/araignee.js";
+import { Reseau } from "../experiences/metro/simulation.js";
+import { chargerSituation } from "../experiences/metro/situations.js";
+import { dessinerReseau } from "../experiences/metro/rendu.js";
+import { dessinerFond } from "../commun/fond.js";
 
 export function creerApercu(slug, canvas) {
   if (slug === "murmuration") return apercuMurmuration(canvas);
   if (slug === "toile") return apercuToile(canvas);
+  if (slug === "metro") return apercuMetro(canvas);
   return null;
 }
 
@@ -122,6 +127,32 @@ function apercuToile(canvas) {
       ctx.stroke();
       mouches.dessiner(ctx, performance.now() / 1000);
       araignee.dessiner(ctx);
+    },
+  };
+}
+
+function apercuMetro(canvas) {
+  const ctx = canvas.getContext("2d");
+  const fond = document.createElement("canvas");
+  const R = new Reseau();
+  R.params.affluence = 1.6;
+  let W = 1, H = 1, dpr = 1, pret = false;
+  return {
+    redimensionner(w, h, d) {
+      W = w; H = h; dpr = d;
+      fond.width = canvas.width = Math.round(W * dpr);
+      fond.height = canvas.height = Math.round(H * dpr);
+      dessinerFond(fond, dpr, "#c29bff");
+      R.cadrer(W * 0.08, H * 0.12, W * 0.84, H * 0.62);
+      if (!pret) { chargerSituation(R, "reseau"); pret = true; for (let i = 0; i < 600; i++) R.pas(1 / 60); }
+      R.synchroniser();
+    },
+    pas(dt) { R.pas(dt); },
+    dessiner() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(fond, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      dessinerReseau(ctx, R, {});
     },
   };
 }

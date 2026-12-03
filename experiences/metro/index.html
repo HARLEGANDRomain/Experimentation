@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lignes de métro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../commun/base.css">
+  <style>
+    html, body { height: 100%; overflow: hidden; }
+    body { background: #1b1d23; touch-action: none; user-select: none; -webkit-user-select: none; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #fond { z-index: 0; }
+    #scene { z-index: 1; cursor: crosshair; }
+    #scene[data-outil=station] { cursor: copy; }
+    #scene.tient { cursor: grabbing; }
+
+    .titre {
+      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 16px; z-index: 2;
+      display: flex; align-items: baseline; gap: 14px; pointer-events: none;
+    }
+    .titre a { pointer-events: auto; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .titre h1 { margin: 0; }
+
+    .panneau {
+      position: fixed; z-index: 2; right: 16px; top: max(16px, env(safe-area-inset-top));
+      width: min(310px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow: auto;
+      padding: 14px 16px 16px; font-size: .9rem;
+    }
+    .panneau.replie { width: auto; }
+    .panneau.replie .corps { display: none; }
+    .entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .fps { font-variant-numeric: tabular-nums; color: var(--texte-doux); margin-left: auto; }
+    .bouton-icone { border: 1px solid var(--bord); width: 28px; height: 28px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+    .panneau.replie #replier svg { transform: rotate(180deg); }
+    .corps { margin-top: 12px; display: grid; gap: 14px; }
+    .ligne { display: grid; gap: 6px; }
+    .ligne-tete { display: flex; justify-content: space-between; color: var(--texte-doux); }
+    input[type=range] { width: 100%; }
+    .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .presets button, .actions button { padding: 8px 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .presets button svg { flex: none; }
+    .presets button:last-child { grid-column: span 2; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .segments { display: grid; gap: 4px; padding: 3px; }
+    .segments button { border: 0; background: none; cursor: pointer; color: var(--texte-doux); display: grid; place-items: center; }
+    #types { grid-template-columns: repeat(5, 1fr); }
+    #vitesses { grid-template-columns: repeat(3, 1fr); }
+    .interrupteurs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .interrupteurs button { padding: 7px 0; cursor: pointer; }
+
+    /* Liste des lignes */
+    .liste { display: grid; gap: 4px; }
+    .liste .vide { color: var(--texte-doux); font-size: .85rem; margin: 0; }
+    .rang { display: flex; align-items: center; gap: 8px; padding: 4px 6px; background: rgba(255,255,255,.04); border-left: 4px solid var(--c); }
+    .rang span { flex: 1; white-space: nowrap; font: 600 15px/1.1 var(--police-titre); text-transform: uppercase; letter-spacing: .04em; display: inline-flex; align-items: center; gap: 6px; }
+    .rang span small { color: var(--texte-doux); font: 500 12px/1 var(--police); text-transform: none; letter-spacing: 0; }
+    .rang button { width: 26px; height: 26px; border: 0; background: rgba(255,255,255,.06); cursor: pointer; display: grid; place-items: center; padding: 0; }
+    .rang button:hover { background: rgba(255,255,255,.14); }
+    .rang output { min-width: 14px; text-align: center; font: 700 15px/1 var(--police-titre); }
+    .rang .train { color: var(--texte-doux); }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .stats div { background: rgba(255,255,255,.04); padding: 7px 8px; display: grid; gap: 2px; }
+    .stats b { font: italic 800 22px/1 var(--police-titre); color: var(--accent); }
+    .stats small { color: var(--texte-doux); font: 600 12px/1.1 var(--police-titre); text-transform: uppercase; letter-spacing: .05em; }
+
+    .outils {
+      position: fixed; z-index: 2; left: 50%; transform: translateX(-50%);
+      bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex; gap: 4px; max-width: calc(100vw - 32px);
+    }
+    .outils button {
+      border: 0; background: none; cursor: pointer; color: var(--texte-doux);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 7px 12px 6px; min-width: 70px;
+    }
+    .outils button:hover { color: var(--texte); background: rgba(255,255,255,.06); }
+    .astuce {
+      position: fixed; z-index: 2; left: 50%; transform: translateX(-50%);
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px);
+      margin: 0; text-align: center; line-height: 1.45;
+      width: min(480px, calc(100vw - 32px)); text-shadow: 0 1px 8px rgba(0,0,0,.6); pointer-events: none;
+      transition: opacity .4s ease;
+    }
+    @media (max-width: 600px) { .panneau { top: calc(max(16px, env(safe-area-inset-top)) + 46px); } }
+    @media (max-width: 520px) { .outils button { min-width: 0; padding: 7px 10px 6px; } }
+  </style>
+  <link rel="stylesheet" href="../../commun/experience.css">
+</head>
+<body>
+  <canvas id="fond"></canvas>
+  <canvas id="scene" aria-label="Carte de métro interactive" data-outil="tracer"></canvas>
+
+  <header class="titre">
+    <a href="../../index.html"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7H2M6 3L2 7l4 4"/></svg>Expérimentations</a>
+    <h1 data-num="03">Lignes de métro</h1>
+  </header>
+
+  <section class="panneau verre" id="panneau">
+    <div class="entete">
+      <strong>Réseau</strong>
+      <span class="fps" id="fps">0 i/s</span>
+      <button class="bouton-icone" id="replier" aria-label="Replier les réglages" aria-expanded="true">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l4-4 4 4"/></svg>
+      </button>
+    </div>
+    <div class="corps">
+      <div class="ligne">
+        <span class="ligne-tete">Situations</span>
+        <div class="presets" id="situations">
+          <button data-situation="depart"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="4" cy="9" r="2"/><circle cx="11" cy="4.5" r="2"/><circle cx="10.5" cy="12" r="2"/></svg>Premiers pas</button>
+          <button data-situation="dense"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="1.6"/><circle cx="4" cy="5" r="1.3"/><circle cx="11.5" cy="4" r="1.3"/><circle cx="12.5" cy="9.5" r="1.3"/><circle cx="5" cy="11.5" r="1.3"/><circle cx="9" cy="13" r="1.3"/><circle cx="2.5" cy="8.5" r="1.1"/><circle cx="8" cy="2.5" r="1.1"/></svg>Centre dense</button>
+          <button data-situation="fleuve"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M1 6.5c3-2 5 1 7-0.5s4-2 7 0M1 10c3-2 5 1 7-.5s4-2 7 0"/><circle cx="4" cy="2.5" r="1.2" fill="currentColor"/><circle cx="12" cy="13.5" r="1.2" fill="currentColor"/></svg>Fleuve</button>
+          <button data-situation="couronne"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke-dasharray="1.5 2.2"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg>Couronne</button>
+          <button data-situation="reseau"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5l4 4h9" stroke="#ff4b5c"/><path d="M7 1.5v6l-3 3v4" stroke="#25c4e8"/><path d="M14.5 2.5l-5 5v7" stroke="#ffd84a"/></svg>Réseau en service</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="annuler" title="Annuler (Ctrl+Z)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+        <button id="effacer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Effacer les lignes</button>
+      </div>
+      <div class="ligne">
+        <span class="ligne-tete">Lignes <output id="nb-lignes">0 / 8</output></span>
+        <div class="liste" id="liste"></div>
+      </div>
+      <div class="ligne">
+        <span class="ligne-tete">Nouvelle station <output id="type-val">Habitat</output></span>
+        <div class="segments" id="types">
+          <button data-type="habitat" aria-pressed="true" title="Habitat" aria-label="Habitat"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 14h12V7.5L8 2 2 7.5z"/></svg></button>
+          <button data-type="bureaux" aria-pressed="false" title="Bureaux" aria-label="Bureaux"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="5" y="1.5" width="6" height="13"/></svg></button>
+          <button data-type="parc" aria-pressed="false" title="Parc" aria-label="Parc"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5Q14.5 8 8 14.5Q1.5 8 8 1.5z"/></svg></button>
+          <button data-type="sante" aria-pressed="false" title="Santé" aria-label="Santé"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z"/></svg></button>
+          <button data-type="monument" aria-pressed="false" title="Monument" aria-label="Monument"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.2l1.9 4.7 5 .1-3.9 3.2 1.3 4.9L8 11.3l-4.3 2.8L5 9.2 1.1 6l5-.1z"/></svg></button>
+        </div>
+      </div>
+      <label class="ligne">
+        <span class="ligne-tete">Affluence <output id="affluence-val">100 %</output></span>
+        <input type="range" id="affluence" min="0" max="3" step="0.1" value="1">
+      </label>
+      <div class="ligne">
+        <span class="ligne-tete">Vitesse</span>
+        <div class="segments" id="vitesses">
+          <button data-v="1" aria-pressed="true">Normale</button>
+          <button data-v="2" aria-pressed="false">Rapide</button>
+          <button data-v="4" aria-pressed="false">Très rapide</button>
+        </div>
+      </div>
+      <div class="interrupteurs">
+        <button id="croissance" aria-pressed="true" title="De nouvelles stations apparaissent avec le temps">Croissance</button>
+        <button id="pause" aria-pressed="false">Pause</button>
+      </div>
+      <div class="stats">
+        <div><b id="st-arrives">0</b><small>Arrivés</small></div>
+        <div><b id="st-attente">0</b><small>En attente</small></div>
+        <div><b id="st-trajet">0 s</b><small>Trajet moyen</small></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="astuce" id="astuce"></p>
+
+  <nav class="outils verre" id="outils" aria-label="Outils">
+    <button data-outil="tracer" aria-pressed="true" title="Tracer (1)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18h5l6-6V6"/><circle cx="4" cy="18" r="2" fill="currentColor"/><circle cx="15" cy="5" r="2" fill="currentColor"/><path d="M15 12h5" stroke-dasharray="1 3"/></svg>
+      Tracer
+    </button>
+    <button data-outil="station" aria-pressed="false" title="Stations : poser ou déplacer (2)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="13" r="6"/><path d="M19 3v6M16 6h6"/></svg>
+      Station
+    </button>
+    <button data-outil="gomme" aria-pressed="false" title="Gomme (3)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20h12"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8z"/><path d="M9 11l5 5"/></svg>
+      Gomme
+    </button>
+  </nav>
+
+  <script type="module" src="main.js"></script>
+  <script type="module" src="../../commun/experience.js"></script>
+</body>
+</html>

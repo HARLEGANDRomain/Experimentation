@@ -40,6 +40,13 @@ const GLYPHES = {
       <g transform="translate(${cx} ${cy})"><ellipse cx="0" cy="6" rx="5" ry="6" fill="#5a3a1f"/><ellipse cx="0" cy="-3" rx="3.4" ry="3" fill="#2b1d12"/>
       <path d="M-2-3L-10-9M-2-2L-11-1M-2 0L-10 7M-2 1L-8 12M2-3L10-9M2-2L11-1M2 0L10 7M2 1L8 12" stroke="#2b1d12" stroke-width="1.2"/></g></svg>`;
   },
+  metro() {
+    const L = [["#ff4b5c", "M120 30H175L205 60H290"], ["#25c4e8", "M200 5V40L180 60V115"], ["#ffd84a", "M290 20L250 60V95L230 115"]];
+    const st = [[175, 30], [205, 60], [250, 60], [180, 60], [200, 22], [250, 95]];
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      ${L.map(([c, d]) => `<path d="${d}" stroke="#15161b" stroke-width="9" fill="none" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`).join("")}
+      ${st.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#15161b" stroke="#f3f4f0" stroke-width="2"/>`).join("")}</svg>`;
+  },
 };
 
 // ---------- Grille de cartes ----------

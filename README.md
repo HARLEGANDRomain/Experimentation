@@ -60,3 +60,16 @@ Les paramètres de comportement sont dans `PARAMS_DEFAUT` en haut de `simulation
 - `araignee.js` : épeire qui marche sur le graphe des fils (repos tête en bas au moyeu, errance, chasse), pèse sur la toile,
   tombe au bout de son fil si on coupe sous elle puis remonte ; 8 pattes procédurales qui se posent sur les fils. Mouches qui se prennent et se débattent.
 - `decor.js` : jardin avant l'aube, branches et tiges qui servent de supports (les bords de l'écran aussi).
+
+## Lignes de métro
+
+`experiences/metro/` : réseau de métro à tracer soi-même, rendu Canvas 2D.
+
+- `simulation.js` : stations (5 types : habitat, bureaux, parc, santé, monument), lignes (8 couleurs, boucles possibles), rames et voyageurs.
+  Tracés à 45° et 90°, voies décalées quand plusieurs lignes partagent un tronçon. Itinéraires par nombre d'arrêts
+  (parcours en largeur par type de destination) : un voyageur monte si l'arrêt suivant le rapproche, descend sinon (correspondance).
+  Coordonnées des stations normalisées dans une zone de l'écran, pour suivre le redimensionnement.
+- `situations.js` : Premiers pas (la ville grandit), Centre dense, Fleuve, Couronne, Réseau en service.
+- `rendu.js` : lignes, poignées de prolongement, stations avec pictogrammes, jauge d'affluence, rames chargées. Réutilisé par l'aperçu de l'accueil.
+- `main.js` : outils Tracer (nouvelle ligne, prolonger par la poignée, raccourcir en revenant, boucler, faire passer une ligne par une station),
+  Station (poser, déplacer), Gomme ; annuler, rames par ligne, affluence, vitesse, croissance.
