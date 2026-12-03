@@ -118,7 +118,7 @@ function apercuToile(canvas) {
         }
         ctx.stroke();
       }
-      ctx.strokeStyle = "rgba(212,255,42,.95)"; ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "rgba(143,233,255,.95)"; ctx.lineWidth = 1.4;
       ctx.beginPath();
       for (let c = 0; c < m; c++) {
         if (vivant[c] !== 1 || cnaiss[c] > t || t - cnaiss[c] > 0.3) continue;

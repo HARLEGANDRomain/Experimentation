@@ -9,7 +9,14 @@ const mobile = () => window.matchMedia("(max-width: 860px)").matches;
 const dateFr = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 // ---------- Bandeau qui défile sur la scène ----------
-$("defile").textContent = ([...liste.map((e) => e.titre), "Expérimentations"].join("  /  ") + "  /  ").repeat(5);
+// Quatre lignes de mots propres à l'expérience choisie (numéro, titre, tags, mots-clés), dans un ordre différent par ligne.
+function remplirBandeau(e, i) {
+  const mots = [num(i), e.titre, ...e.tags, ...(e.mots || [])];
+  $("defile").querySelectorAll("span").forEach((span, k) => {
+    const d = (k * 3) % mots.length, ligne = [...mots.slice(d), ...mots.slice(0, d)];
+    span.textContent = (ligne.join("  /  ") + "  /  ").repeat(4);
+  });
+}
 
 // ---------- Vignettes dessinées des cartes (format paysage) ----------
 function alea(g) { let s = g; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
@@ -149,6 +156,7 @@ function choisir(i, sansEffet) {
   $("titre").textContent = e.titre;
   $("resume").textContent = e.resume;
   $("numero").textContent = num(i);
+  remplirBandeau(e, i);
   $("compteur").textContent = `${num(i)} / ${num(liste.length - 1)}`;
   $("puces").innerHTML = "";
   for (const t of e.tags) { const s = document.createElement("span"); s.textContent = t; $("puces").append(s); }

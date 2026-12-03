@@ -50,7 +50,16 @@ body input[type=range]::-moz-range-progress { height: 4px; background: var(--acc
 body input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 20px; margin-top: -8px; background: var(--texte); border: 0; transform: skewX(-14deg); }
 body input[type=range]::-moz-range-thumb { width: 12px; height: 20px; background: var(--texte); border: 0; border-radius: 0; }
 
-body .outils { border-radius: 0; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding: 5px 18px; }
+body .outils {
+  border-radius: 0; clip-path: polygon(7.5px 0, 100% 0, calc(100% - 7.5px) 100%, 0 100%); padding: 5px 14px;
+  /* Même pente que les boutons (6 px sur 50 px de haut, soit 7,5 px sur les 62 px de la barre).
+     Le liseré de gauche devient un trait penché qui suit ce bord. */
+  border-left: 0;
+}
+body .outils::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 11px; pointer-events: none;
+  background: var(--accent); clip-path: polygon(7.5px 0, 11px 0, 3.5px 100%, 0 100%);
+}
 body .outils button { border-radius: 0; font: 700 14px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .05em; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
 body .outils button[aria-pressed=true] { background: var(--accent); color: var(--accent-encre); }
 

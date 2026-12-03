@@ -300,7 +300,7 @@ function dessiner(tempsMs) {
   ctx.fill();
 
   // Retissage : fil en train d'être filé, puis fils réparés qui se retendent
-  ctx.strokeStyle = "rgba(212, 255, 42, 0.9)"; ctx.lineWidth = 1.3;
+  ctx.strokeStyle = "rgba(143, 233, 255, 0.95)"; ctx.lineWidth = 1.3;
   ctx.beginPath();
   const rep = araignee.mode === "retisse" ? araignee.rep : null;
   if (rep) { ctx.moveTo(x[rep.de], y[rep.de]); ctx.lineTo(araignee.x, araignee.y); }

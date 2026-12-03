@@ -139,7 +139,7 @@ export function dessinerReseau(ctx, R, o = {}) {
     const vivat = s.livres && t - s.livres < 0.6 ? 1 - (t - s.livres) / 0.6 : 0;
     if (vivat) { ctx.strokeStyle = `rgba(243,244,240,${vivat * 0.6})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, s.y, r + 4 + (1 - vivat) * 12, 0, Math.PI * 2); ctx.stroke(); }
     ctx.fillStyle = ENCRE; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = o.survol === s ? "#d4ff2a" : BLANC; ctx.lineWidth = 2.6 * ech; ctx.stroke();
+    ctx.strokeStyle = o.survol === s ? "#c29bff" : BLANC; ctx.lineWidth = 2.6 * ech; ctx.stroke();
     ctx.fillStyle = BLANC; glyphe(ctx, s.type, s.x, s.y, r * 0.48);
   }
 

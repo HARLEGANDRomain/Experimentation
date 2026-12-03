@@ -41,13 +41,19 @@
       -webkit-mask-image: linear-gradient(0deg, #000 0%, transparent 45%);
       mask-image: linear-gradient(0deg, #000 0%, transparent 45%);
     }
+    /* Bandeau en fond : plusieurs lignes de mots liés à l'expérience choisie, qui défilent en sens alternés */
     .bandeau {
-      position: absolute; left: -10%; width: 130%; white-space: nowrap; overflow: hidden; pointer-events: none;
-      font: italic 900 clamp(70px, 12vw, 170px)/1 var(--police-titre); text-transform: uppercase;
-      color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.09);
-      transform: rotate(-7deg); top: 9%;
+      position: absolute; left: -15%; width: 140%; top: 4%; pointer-events: none;
+      display: grid; gap: .04em; transform: rotate(-7deg);
+      font: italic 900 clamp(52px, 8.4vw, 124px)/1 var(--police-titre); text-transform: uppercase;
+      color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.08);
     }
-    .bandeau span { display: inline-block; animation: defile 70s linear infinite; padding-right: .4em; }
+    .bandeau div { white-space: nowrap; overflow: hidden; }
+    .bandeau span { display: inline-block; animation: defile 80s linear infinite; padding-right: .4em; }
+    .bandeau div:nth-child(2) { -webkit-text-stroke: 1px color-mix(in srgb, var(--sel) 30%, transparent); }
+    .bandeau div:nth-child(2) span { animation-direction: reverse; animation-duration: 95s; }
+    .bandeau div:nth-child(3) span { animation-duration: 110s; }
+    .bandeau div:nth-child(4) span { animation-direction: reverse; animation-duration: 70s; }
     @keyframes defile { to { transform: translateX(-50%); } }
     .balayage { position: absolute; inset: -10% 0; z-index: 3; pointer-events: none; background: var(--sel); transform: translateX(-140%) skewX(-18deg); }
     .balayage.actif { animation: balaie .6s cubic-bezier(.7,0,.3,1); }
@@ -80,12 +86,12 @@
     .puces span:first-child { background: var(--sel); color: var(--accent-encre); }
     .lancer {
       margin-top: 6px; display: inline-flex; align-items: center; gap: 12px; text-decoration: none;
-      background: var(--accent); color: var(--accent-encre); padding: 15px 32px 15px 24px;
+      background: var(--sel); color: var(--accent-encre); padding: 15px 32px 15px 24px;
       font: italic 800 23px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .02em;
       clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
-      transition: transform .15s ease, background .15s;
+      transition: transform .15s ease, background .4s;
     }
-    .lancer:hover { transform: translateX(4px); background: #e6ff73; }
+    .lancer:hover { transform: translateX(4px); background: color-mix(in srgb, var(--sel) 72%, #fff); }
 
     /* ---------- Grille de cartes inclinée ---------- */
     .grille {
@@ -146,7 +152,7 @@
     .tuile .texte small { display: block; margin-top: 4px; font: 700 11px/1 var(--police-titre); color: var(--c); letter-spacing: .12em; text-transform: uppercase; }
     .tuile:hover .forme { filter: none; border-color: var(--c); }
     .tuile.choisie .forme { filter: none; border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c), 0 0 26px -6px var(--c); }
-    .tuile:focus-visible .forme { filter: none; box-shadow: 0 0 0 3px var(--accent), 0 0 0 6px rgba(0,0,0,.7); }
+    .tuile:focus-visible .forme { filter: none; box-shadow: 0 0 0 3px var(--c), 0 0 0 6px rgba(0,0,0,.7); }
     .tuile.verrou { cursor: not-allowed; }
     .tuile.verrou .forme {
       filter: none; border-color: rgba(255,255,255,.1);
@@ -205,12 +211,12 @@
     <canvas id="apercu"></canvas>
     <div class="trame"></div>
     <div class="voile"></div>
-    <div class="bandeau"><span id="defile"></span></div>
+    <div class="bandeau" id="defile"><div><span></span></div><div><span></span></div><div><span></span></div><div><span></span></div></div>
     <div class="balayage" id="balayage"></div>
   </div>
 
   <header class="barre-haut">
-    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24L13 4h6L9 24z" fill="#d4ff2a"/><path d="M15 24L25 4h3L18 24z" fill="#f3f4f0"/></svg>
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24L13 4h6L9 24z" style="fill: var(--sel); transition: fill .4s"/><path d="M15 24L25 4h3L18 24z" fill="#f3f4f0"/></svg>
     <b>Expérimentations</b>
     <small>Carnet d'expériences visuelles</small>
   </header>
