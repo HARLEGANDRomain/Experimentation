@@ -16,7 +16,14 @@
        LAYOUT ordinateur : scène plein écran, titre en bas à gauche, barre penchée à droite ;
               téléphone : scène en haut, titre dessus, ruban de cartes penché dessous */
     html, body { height: 100%; }
-    body { overflow: hidden; --sel: var(--accent); --barre: clamp(300px, 27vw, 400px); }
+    body {
+      overflow: hidden; --sel: var(--accent);
+      /* Géométrie de la grille : la pente des tuiles donne aussi l'axe de défilement. */
+      --pente: 16; --tuile-l: clamp(150px, 12vw, 210px); --tuile-h: calc(var(--tuile-l) * .5);
+      --ecart-x: 18px; --ecart-y: 16px; --marge-g: 22px; --onglet: 52px;
+      /* Trois colonnes entières + le bord penché (moitié de la hauteur × tan 16°) + l'onglet vertical. */
+      --barre: calc(var(--tuile-l) * 3 + var(--ecart-x) * 2 + 14.4vh + var(--tuile-h) * .3 + var(--marge-g) + var(--onglet) + 24px);
+    }
 
     /* ---------- Scène plein écran ---------- */
     .scene { position: fixed; inset: 0; z-index: 0; background: #000; overflow: hidden; }
@@ -80,56 +87,78 @@
     }
     .lancer:hover { transform: translateX(4px); background: #e6ff73; }
 
-    /* ---------- Barre de sélection penchée ---------- */
-    .selection {
-      position: fixed; z-index: 2; top: -12vh; bottom: -12vh; right: calc(var(--barre) * -0.28); width: calc(var(--barre) * 1.28);
-      transform: skewX(-9deg); transform-origin: top right;
+    /* ---------- Grille de cartes inclinée ---------- */
+    .grille {
+      position: fixed; z-index: 2; top: 0; bottom: 0; right: 0; width: var(--barre);
+      overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none;
+      --biais: 0px;
+    }
+    .grille .fond {
+      position: absolute; inset: 0; pointer-events: none;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, var(--biais) 100%);
       background:
-        repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 9px),
-        linear-gradient(90deg, rgba(12,12,16,.9), rgba(8,8,11,.97));
-      border-left: 3px solid var(--sel);
-      box-shadow: -18px 0 0 -10px color-mix(in srgb, var(--sel) 35%, transparent);
-      transition: border-color .4s, box-shadow .4s;
+        repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 7px),
+        linear-gradient(90deg, rgba(10,10,14,.82), rgba(8,8,11,.96) 40%);
     }
-    .selection::before {
-      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
-      background: repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 2px, transparent 2px 6px);
-      animation: monte 3s linear infinite;
+    .grille .lisere {
+      position: absolute; left: 0; top: 0; width: 3px; height: 120%; pointer-events: none;
+      background: var(--sel); transform-origin: 0 0; transform: rotate(calc(var(--pente) * -1deg));
+      transition: background .4s;
     }
-    @keyframes monte { to { background-position: 0 -60px; } }
-    .interieur {
-      position: absolute; top: 12vh; bottom: 12vh; left: 0; right: calc(var(--barre) * 0.28);
-      transform: skewX(9deg); transform-origin: top left;
-      display: flex; flex-direction: column; padding: max(22px, env(safe-area-inset-top)) 34px 22px 46px;
+    .piste {
+      position: absolute; inset: 0;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, var(--biais) 100%);
     }
-    .selection h2 { margin: 0 0 4px; font: italic 900 34px/1 var(--police-titre); text-transform: uppercase; display: flex; align-items: baseline; gap: 10px; }
-    .selection h2 small { font: 700 16px/1 var(--police-titre); color: var(--texte-doux); }
-    .selection .sous { margin: 0 0 18px; color: var(--texte-doux); font-size: 14px; }
-    .cartes { display: grid; gap: 12px; overflow-y: auto; padding: 4px 4px 8px 26px; margin-left: -26px; scrollbar-width: none; }
-    .cartes::-webkit-scrollbar { display: none; }
-    .carte {
-      position: relative; height: clamp(92px, 13vh, 124px); border: 0; padding: 0; cursor: pointer; text-align: left;
-      background: var(--fond-2); color: var(--texte); --c: var(--accent);
-      transform: skewX(-9deg); transition: transform .2s ease, filter .2s ease;
-      filter: saturate(.5) brightness(.7);
+    .grille.glisse .tuile { cursor: grabbing; }
+    /* Onglet « Sélection » : vertical, collé en haut à droite, sur sa propre couleur. */
+    .grille-tete {
+      position: absolute; z-index: 2; top: 0; right: 0; width: var(--onglet); pointer-events: none;
+      padding: max(22px, env(safe-area-inset-top)) 0 26px;
+      background: var(--sel); color: var(--accent-encre);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 22px));
+      display: flex; justify-content: center; transition: background .4s;
     }
-    .carte > .redresse { position: absolute; inset: 0; overflow: hidden; }
-    .carte .vign { position: absolute; inset: -4px -24px; transform: skewX(9deg); }
-    .carte .vign svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .carte .degrade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.85), rgba(0,0,0,.1) 75%); }
-    .carte .texte { position: absolute; left: 18px; right: 12px; bottom: 11px; transform: skewX(9deg); }
-    .carte .texte b { display: flex; align-items: center; gap: 8px; font: italic 900 25px/1 var(--police-titre); text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
-    .carte .texte small { display: block; margin-top: 4px; font: 700 12px/1 var(--police-titre); color: var(--c); letter-spacing: .12em; text-transform: uppercase; }
-    .carte .no { position: absolute; top: 8px; right: 16px; transform: skewX(9deg); font: italic 900 30px/1 var(--police-titre); color: transparent; -webkit-text-stroke: 1.2px rgba(255,255,255,.75); }
-    .carte::after { content: ""; position: absolute; inset: 0; border: 2px solid transparent; pointer-events: none; transition: border-color .2s; }
-    .carte:hover, .carte:focus-visible { filter: saturate(.9) brightness(.95); transform: skewX(-9deg) translateX(-8px); }
-    .carte[aria-selected=true] { filter: none; transform: skewX(-9deg) translateX(-20px); }
-    .carte[aria-selected=true]::after { border-color: var(--c); }
-    .carte[aria-selected=true]::before { content: ""; position: absolute; z-index: 1; left: -12px; top: 0; bottom: 0; width: 6px; background: var(--c); }
-    .carte.verrou { cursor: default; filter: none; background: repeating-linear-gradient(-45deg, rgba(255,255,255,.035) 0 8px, transparent 8px 16px), #0e0e12; }
-    .carte.verrou:hover { transform: skewX(-9deg); }
-    .carte.verrou .texte b { color: rgba(255,255,255,.24); font-size: 20px; text-shadow: none; }
-    .carte.verrou .no { -webkit-text-stroke-color: rgba(255,255,255,.15); }
+    .grille-tete h2 {
+      margin: 0; writing-mode: vertical-rl; display: flex; align-items: center; gap: 14px;
+      font: italic 900 30px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .02em;
+    }
+    .grille-tete h2 small { font: 800 16px/1 var(--police-titre); opacity: .7; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .grille-vide { position: absolute; inset: 40% 30px auto var(--biais); color: var(--texte-doux); font: italic 700 22px/1.2 var(--police-titre); text-transform: uppercase; text-align: center; }
+
+    .tuile {
+      position: absolute; left: 0; top: 0; width: var(--tuile-l); height: var(--tuile-h);
+      cursor: pointer; outline: none; will-change: transform; --c: var(--accent);
+    }
+    .tuile .forme {
+      position: absolute; inset: 0; overflow: hidden; border-radius: 12px;
+      transform: skewX(calc(var(--pente) * 1deg));
+      background: #1c2b3d; border: 2px solid color-mix(in srgb, var(--c) 45%, transparent);
+      filter: saturate(.75) brightness(.82);
+      transition: filter .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+    .tuile .vign { position: absolute; inset: -4px -30%; transform: skewX(calc(var(--pente) * -1deg)); }
+    .tuile .vign svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .tuile .degrade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.82), rgba(0,0,0,.08) 80%); }
+    .tuile .no { position: absolute; top: 7px; right: 14px; transform: skewX(calc(var(--pente) * -1deg)); font: italic 900 24px/1 var(--police-titre); color: transparent; -webkit-text-stroke: 1.1px rgba(255,255,255,.75); }
+    .tuile .texte { position: absolute; left: 14px; right: 10px; bottom: 9px; transform: skewX(calc(var(--pente) * -1deg)); }
+    .tuile .texte b { display: flex; align-items: center; gap: 7px; font: italic 900 clamp(17px, 1.45vw, 22px)/1 var(--police-titre); text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+    .tuile .texte small { display: block; margin-top: 4px; font: 700 11px/1 var(--police-titre); color: var(--c); letter-spacing: .12em; text-transform: uppercase; }
+    .tuile:hover .forme { filter: none; border-color: var(--c); }
+    .tuile.choisie .forme { filter: none; border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c), 0 0 26px -6px var(--c); }
+    .tuile:focus-visible .forme { filter: none; box-shadow: 0 0 0 3px var(--accent), 0 0 0 6px rgba(0,0,0,.7); }
+    .tuile.verrou { cursor: not-allowed; }
+    .tuile.verrou .forme {
+      filter: none; border-color: rgba(255,255,255,.1);
+      background: repeating-linear-gradient(-45deg, rgba(255,255,255,.04) 0 8px, transparent 8px 16px), #24262b;
+    }
+    .tuile.verrou .texte b { color: rgba(255,255,255,.45); font-size: 17px; text-shadow: none; }
+    .tuile.verrou .texte small { color: rgba(255,255,255,.3); }
+    .tuile.verrou .no { -webkit-text-stroke-color: rgba(255,255,255,.18); }
+    .tuile.verrou:hover .forme { border-color: rgba(255,255,255,.22); }
+    .tuile.jonction { cursor: default; }
+    .tuile.jonction .forme { filter: none; background: transparent; border: 2px dashed rgba(255,255,255,.12); display: grid; place-items: center; }
+    .tuile.jonction svg { width: 34%; height: 60%; transform: skewX(calc(var(--pente) * -1deg)); fill: rgba(255,255,255,.14); }
 
     /* ---------- Fiche au survol ---------- */
     .fiche {
@@ -148,7 +177,7 @@
     /* ---------- Téléphone et tablette ---------- */
     @media (max-width: 860px) {
       html, body { height: auto; overflow-x: clip; }
-      body { overflow-y: visible; --barre: 0px; }
+      body { overflow-y: visible; --barre: 0px; --tuile-l: clamp(132px, 38vw, 190px); --ecart-x: 12px; --ecart-y: 12px; }
       .scene { position: absolute; height: 70vh; min-height: 480px; }
       .scene canvas { width: 100%; }
       .voile { background: linear-gradient(0deg, rgba(11,11,14,1) 0%, rgba(5,5,8,.45) 42%, rgba(5,5,8,0) 62%), linear-gradient(180deg, rgba(5,5,8,.6) 0%, rgba(5,5,8,0) 20%); }
@@ -156,14 +185,18 @@
       .barre-haut small { display: none; }
       .infos { position: relative; left: auto; bottom: auto; width: auto; margin: max(calc(70vh - 290px), 190px) 20px 0; }
       .infos p { font-size: 15.5px; }
-      .selection { position: relative; top: auto; bottom: auto; right: auto; width: auto; margin: 56px 0 0; transform: skewY(-4deg); border-left: 0; border-top: 3px solid var(--sel); box-shadow: none; padding: 26px 0 34px; }
-      .interieur { position: relative; inset: auto; transform: skewY(4deg); padding: 0 20px; }
-      .selection .sous { display: none; }
-      .cartes { grid-auto-flow: column; grid-auto-columns: 72%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; padding: 8px 24px 12px; margin: 0 -20px; }
-      .carte { scroll-snap-align: center; }
-      .carte[aria-selected=true], .carte:hover, .carte:focus-visible { transform: skewX(-9deg) translateY(-6px); }
-      .carte[aria-selected=true]::before { left: 0; right: 0; top: auto; bottom: -9px; height: 4px; width: auto; }
-      .fiche { position: relative; width: auto; opacity: 1; transform: none; margin: 8px 20px 40px; pointer-events: auto; }
+      .grille { position: relative; top: auto; bottom: auto; right: auto; width: auto; height: 68vh; min-height: 440px; margin-top: 24px; }
+      .grille .fond, .piste { clip-path: none; }
+      .grille .lisere { width: 100%; height: 3px; transform: none; }
+      body { --onglet: 42px; --marge-g: 14px; }
+      .grille-tete { padding-top: 16px; }
+      .grille-tete h2 { font-size: 24px; }
+      .tuile .texte { left: 11px; bottom: 8px; }
+      .tuile .texte b { font-size: 16px; }
+      .tuile .texte small { font-size: 9.5px; letter-spacing: .08em; }
+      .tuile .no { font-size: 18px; top: 6px; right: 10px; }
+      .tuile.verrou .texte b { font-size: 14px; }
+      .fiche { position: relative; width: auto; opacity: 1; transform: none; margin: 28px 20px 0; pointer-events: auto; }
     }
   </style>
 </head>
@@ -193,14 +226,16 @@
     </a>
   </section>
 
-  <aside class="selection">
-    <div class="interieur">
-      <h2>Sélection <small id="compteur">01 / 01</small></h2>
-      <p class="sous">Survole une carte pour voir sa fiche.</p>
-      <div class="cartes" id="cartes" role="listbox" aria-label="Expériences"></div>
-    </div>
-  </aside>
   <div class="fiche" id="fiche" role="tooltip"></div>
+  <section class="grille" id="grille" aria-labelledby="grille-titre">
+    <div class="fond"></div>
+    <div class="lisere"></div>
+    <div class="piste" id="piste" role="listbox" aria-labelledby="grille-titre" aria-describedby="grille-aide"></div>
+    <header class="grille-tete">
+      <h2 id="grille-titre">Sélection <small id="compteur">01 / 01</small></h2>
+      <p id="grille-aide" class="sr">Molette ou glisser pour parcourir. Flèches haut et bas au clavier, Entrée pour lancer.</p>
+    </header>
+  </section>
 
   <script type="module" src="accueil/accueil.js"></script>
 </body>

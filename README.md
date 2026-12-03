@@ -15,7 +15,8 @@ python3 -m http.server 8000
 
 ```
 index.html              Accueil : écran de sélection (cartes, aperçu en direct, fond animé)
-accueil/accueil.js      Cartes, sélection au clavier, boucle à 60 Hz
+accueil/accueil.js      Contenu des cartes, fiche, aperçu choisi, boucle à 60 Hz
+accueil/grille.js       Grille inclinée à 3 colonnes qui boucle (molette, glisser, clavier)
 accueil/apercus.js      Aperçus en direct, qui réutilisent les simulations des expériences
 experiences.js          Registre des expérimentations (titre, résumé, tags, couleur, fiche)
 commun/base.css         Couleurs et polices partagées

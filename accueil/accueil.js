@@ -1,5 +1,6 @@
 import { experiences } from "../experiences.js";
 import { creerApercu } from "./apercus.js";
+import { creerGrille } from "./grille.js";
 
 const $ = (id) => document.getElementById(id);
 const liste = [...experiences].sort((a, b) => a.date.localeCompare(b.date));
@@ -42,33 +43,60 @@ const GLYPHES = {
   },
 };
 
-// ---------- Cartes ----------
-const cartes = $("cartes");
-const elements = liste.map((e, i) => {
-  const b = document.createElement("button");
-  b.className = "carte"; b.type = "button";
-  b.setAttribute("role", "option");
-  b.style.setProperty("--c", e.couleur || "var(--accent)");
-  b.innerHTML = `<div class="redresse"><div class="vign" style="background:${e.vignette}">${GLYPHES[e.slug] ? GLYPHES[e.slug]() : ""}</div><div class="degrade"></div></div>
-    <span class="no">${num(i)}</span><div class="texte"><b></b><small></small></div>`;
-  b.querySelector("b").textContent = e.titre;
-  b.querySelector("small").textContent = e.tags.slice(0, 2).join(" / ");
-  b.addEventListener("click", () => { if (mobile() && courant === i) location.href = lien(e); else choisir(i); });
-  b.addEventListener("dblclick", () => { location.href = lien(e); });
-  b.addEventListener("pointerenter", () => montrerFiche(i, b));
-  b.addEventListener("focus", () => montrerFiche(i, b));
-  b.addEventListener("pointerleave", cacherFiche);
-  b.addEventListener("blur", cacherFiche);
-  cartes.append(b);
-  return b;
+// ---------- Grille de cartes ----------
+// Les emplacements verrouillés gardent leur place dans la séquence, après les expériences.
+const CADENAS = `<svg width="15" height="17" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a4 4 0 0 1 8 0v3"/></svg>`;
+// Pour l'instant, la grille compte 20 emplacements : les expériences, puis des emplacements verrouillés.
+const TOTAL = 20;
+const nbVerrous = liste.length ? Math.max(0, TOTAL - liste.length) : 0;
+const entrees = [
+  ...liste.map((e, i) => ({ dispo: true, label: `${num(i)}, ${e.titre}` })),
+  ...Array.from({ length: nbVerrous }, (_, j) => ({ dispo: false, label: `${num(liste.length + j)}, emplacement verrouillé, bientôt disponible` })),
+];
+const echapper = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const contenus = entrees.map((en, k) => {
+  if (!en.dispo) return `<div class="forme"><span class="no">${num(k)}</span><div class="texte"><b>${CADENAS}Verrouillé</b><small>Bientôt</small></div></div>`;
+  const e = liste[k];
+  return `<div class="forme" style="--c:${e.couleur || "var(--accent)"}"><div class="vign" style="background:${e.vignette}">${GLYPHES[e.slug] ? GLYPHES[e.slug]() : ""}</div><div class="degrade"></div>
+    <span class="no">${num(k)}</span><div class="texte"><b>${echapper(e.titre)}</b><small>${echapper(e.tags.slice(0, 2).join(" / "))}</small></div></div>`;
 });
-for (let k = 0; k < Math.max(2, 5 - liste.length); k++) {
-  const d = document.createElement("div");
-  d.className = "carte verrou"; d.setAttribute("aria-hidden", "true");
-  d.innerHTML = `<div class="redresse"></div><span class="no">${num(liste.length + k)}</span><div class="texte"><b>
-    <svg width="16" height="18" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="10" width="16" height="12"/><path d="M7 10V7a4 4 0 0 1 8 0v3"/></svg>Bientôt</b></div>`;
-  cartes.append(d);
+
+// Case décorative qui complète la dernière rangée d'un tour (marque de la boucle).
+const JONCTION = `<div class="forme"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24L13 4h6L9 24z"/><path d="M15 24L25 4h3L18 24z"/></svg></div>`;
+
+const zone = $("grille");
+let grille = null;
+if (!entrees.length) {
+  const v = document.createElement("p");
+  v.className = "grille-vide"; v.textContent = "Aucune expérience pour le moment";
+  zone.append(v);
+  $("grille-aide").hidden = true;
+} else {
+  grille = creerGrille({
+    zone, piste: $("piste"), entrees,
+    contenu: (k) => (k == null ? JONCTION : contenus[k]),
+    ouvrir: (k) => ouvrir(k),
+    choisir: (k) => choisir(k),
+    survol: (k, el) => {
+      clearTimeout(attenteSurvol);
+      if (k == null) { cacherFiche(); return; }
+      montrerFiche(k, el);
+      if (entrees[k].dispo && k !== courant) attenteSurvol = setTimeout(() => choisir(k), 260);
+    },
+    // Au toucher, l'aperçu suit la carte disponible la plus proche du centre quand la grille s'arrête.
+    repos: (k) => { if (window.matchMedia("(hover: none)").matches) choisir(k); },
+  });
 }
+let attenteSurvol = 0;
+
+// Ouvrir une expérience en gardant de quoi revenir au même endroit de la grille.
+function ouvrir(k) {
+  const e = liste[k];
+  if (!e) return;
+  try { sessionStorage.setItem("accueil-retour", JSON.stringify({ centre: grille ? grille.position() : 0, k })); } catch {}
+  location.href = lien(e);
+}
+$("lancer").addEventListener("click", (ev) => { if (courant >= 0) { ev.preventDefault(); ouvrir(courant); } });
 
 function lien(e) { return `experiences/${e.slug}/index.html`; }
 
@@ -76,6 +104,12 @@ function lien(e) { return `experiences/${e.slug}/index.html`; }
 const fiche = $("fiche");
 function remplirFiche(i) {
   const e = liste[i];
+  if (!e) {
+    fiche.style.setProperty("--c", "rgba(255,255,255,.3)");
+    fiche.innerHTML = `<h3></h3><p>Emplacement verrouillé. Une prochaine expérience viendra ici.</p>`;
+    fiche.querySelector("h3").textContent = `${num(i)}  Verrouillé`;
+    return;
+  }
   fiche.style.setProperty("--c", e.couleur || "var(--accent)");
   fiche.innerHTML = `<h3></h3><p></p><dl></dl>`;
   fiche.querySelector("h3").textContent = `${num(i)}  ${e.titre}`;
@@ -90,7 +124,7 @@ function montrerFiche(i, el) {
   if (mobile()) return;
   remplirFiche(i);
   const r = el.getBoundingClientRect(), h = fiche.offsetHeight || 200;
-  fiche.style.left = Math.max(16, r.left - 350) + "px";
+  fiche.style.left = Math.max(16, r.left - 340) + "px";
   fiche.style.top = Math.min(window.innerHeight - h - 16, Math.max(16, r.top + r.height / 2 - h / 2)) + "px";
   fiche.classList.add("visible");
 }
@@ -104,7 +138,7 @@ function choisir(i, sansEffet) {
   if (i === courant || !liste[i]) return;
   courant = i;
   const e = liste[i];
-  elements.forEach((b, k) => b.setAttribute("aria-selected", String(k === i)));
+  grille?.marquer(i);
   document.body.style.setProperty("--sel", e.couleur || "var(--accent)");
   $("titre").textContent = e.titre;
   $("resume").textContent = e.resume;
@@ -118,7 +152,6 @@ function choisir(i, sansEffet) {
   if (!sansEffet) {
     const b = $("balayage"); b.classList.remove("actif"); void b.offsetWidth; b.classList.add("actif");
     setTimeout(() => brancher(e), 280);
-    if (cartes.scrollWidth > cartes.clientWidth + 4) cartes.scrollTo({ left: elements[i].offsetLeft - 30, behavior: "smooth" });
   } else brancher(e);
 }
 
@@ -134,15 +167,19 @@ function taille() {
 }
 new ResizeObserver(() => taille()).observe(canvas);
 
-window.addEventListener("keydown", (ev) => {
-  if (ev.key === "ArrowDown" || ev.key === "ArrowRight") { ev.preventDefault(); choisir(Math.min(liste.length - 1, courant + 1)); }
-  else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") { ev.preventDefault(); choisir(Math.max(0, courant - 1)); }
-  else if (ev.key === "Enter" && courant >= 0 && document.activeElement?.tagName !== "A") location.href = lien(liste[courant]);
-});
-
-let depart = liste.length - 1;
+let depart = liste.length - 1, retour = null;
 try { const k = liste.findIndex((e) => e.slug === localStorage.getItem("experience-choisie")); if (k >= 0) depart = k; } catch {}
-choisir(depart, true);
+try { retour = JSON.parse(sessionStorage.getItem("accueil-retour")); sessionStorage.removeItem("accueil-retour"); } catch {}
+if (retour && liste[retour.k]) depart = retour.k;
+if (liste.length) choisir(depart, true);
+else { $("titre").textContent = "Bientôt"; $("lancer").hidden = true; }
+if (grille) {
+  // Retour depuis une expérience : même position de grille, focus sur la carte d'origine.
+  if (retour && liste[retour.k]) { grille.centrer(retour.centre); grille.focaliserEntree(retour.k); }
+  else grille.centrer(depart);
+}
+// Page restaurée depuis le cache du navigateur : on oublie un éventuel geste en cours.
+window.addEventListener("pageshow", (ev) => { if (ev.persisted) { grille?.relacher(); try { sessionStorage.removeItem("accueil-retour"); } catch {} } });
 
 // ---------- Boucle à 60 Hz, pas fixe ----------
 const PAS = 1 / 60;
@@ -153,8 +190,9 @@ function boucle(now) {
   dernier = now;
   if (reserve < PAS - 0.002) return;
   let n = 0;
-  while (reserve >= PAS - 0.002 && n < 2) { if (apercu && !document.hidden) apercu.pas(PAS); reserve -= PAS; n++; }
+  while (reserve >= PAS - 0.002 && n < 2) { if (apercu && !document.hidden) apercu.pas(PAS); grille?.pas(PAS); reserve -= PAS; n++; }
   if (reserve > PAS || reserve < 0) reserve = 0;
   if (apercu) apercu.dessiner();
+  grille?.dessiner();
 }
 requestAnimationFrame(boucle);
