@@ -12,7 +12,7 @@ const ctx = renduGL ? null : canvas.getContext("2d");
 const $ = (id) => document.getElementById(id);
 
 const etat = {
-  ciel: "aube",
+  ciel: "braise",
   vitesse: 1,
   pause: false,
   dpr: 1, L: 0, H: 0,

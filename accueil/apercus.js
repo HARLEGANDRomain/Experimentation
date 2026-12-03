@@ -18,7 +18,7 @@ function apercuMurmuration(canvas) {
   const ctx = canvas.getContext("2d");
   const fond = document.createElement("canvas");
   const sim = new Murmuration(2600);
-  const theme = CIELS.aube;
+  const theme = CIELS.braise;
   const cam = { x: 0, y: 0 };
   let W = 1, H = 1, dpr = 1;
   return {

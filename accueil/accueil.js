@@ -23,8 +23,7 @@ const GLYPHES = {
       o += `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(Math.cos(t) * 30).toFixed(0)}) scale(${s.toFixed(2)})" d="M-3 -1L0 .6L3 -1L0 .2z"/>`;
     }
     return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-      <circle cx="240" cy="112" r="46" fill="rgba(255,214,160,.6)"/>
-      <path d="M0 104 Q80 92 150 100 T300 96 V120 H0z" fill="#1a1424"/><g fill="#120f1c">${o}</g></svg>`;
+<g fill="rgba(241,237,230,.85)">${o}</g></svg>`;
   },
   toile() {
     let ray = "", spi = "";
@@ -176,7 +175,7 @@ else { $("titre").textContent = "Bientôt"; $("lancer").hidden = true; }
 if (grille) {
   // Retour depuis une expérience : même position de grille, focus sur la carte d'origine.
   if (retour && liste[retour.k]) { grille.centrer(retour.centre); grille.focaliserEntree(retour.k); }
-  else grille.centrer(depart);
+  else grille.debut();
 }
 // Page restaurée depuis le cache du navigateur : on oublie un éventuel geste en cours.
 window.addEventListener("pageshow", (ev) => { if (ev.persisted) { grille?.relacher(); try { sessionStorage.removeItem("accueil-retour"); } catch {} } });

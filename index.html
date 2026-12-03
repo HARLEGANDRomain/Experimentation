@@ -20,7 +20,7 @@
       overflow: hidden; --sel: var(--accent);
       /* Géométrie de la grille : la pente des tuiles donne aussi l'axe de défilement. */
       --pente: 16; --tuile-l: clamp(150px, 12vw, 210px); --tuile-h: calc(var(--tuile-l) * .5);
-      --ecart-x: 18px; --ecart-y: 16px; --marge-g: 22px; --onglet: 52px;
+      --ecart-x: 18px; --ecart-y: 16px; --marge-g: 22px; --marge-h: 26px; --onglet: 52px;
       /* Trois colonnes entières + le bord penché (moitié de la hauteur × tan 16°) + l'onglet vertical. */
       --barre: calc(var(--tuile-l) * 3 + var(--ecart-x) * 2 + 14.4vh + var(--tuile-h) * .3 + var(--marge-g) + var(--onglet) + 24px);
     }

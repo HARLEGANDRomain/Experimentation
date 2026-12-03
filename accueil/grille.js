@@ -307,6 +307,11 @@ export function creerGrille({ zone, piste, entrees, contenu, ouvrir, choisir, su
     // Position mémorisée en « indice au centre » : indépendante de la taille de l'écran.
     position: () => indiceCentre(),
     centrer(n) { s = (n / 3) * g.len; arreter(); sale = true; },
+    // Position de départ : la carte 01 (colonne de gauche) en haut de la zone, entière.
+    debut() {
+      const m = parseFloat(getComputedStyle(zone).getPropertyValue("--marge-h")) || 24;
+      s = (g.cy - g.h / 2 - m) / g.uy; arreter(); sale = true;
+    },
     occurrence: (k) => (focusK === k && focusN != null ? focusN : procheCentre(k)),
     marquer(k) {
       choisi = k;
