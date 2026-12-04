@@ -38,4 +38,15 @@ export const experiences = [
     fiche: [["Outils", "Tracer, station, gomme"], ["Situations", "Premiers pas, centre dense, fleuve, couronne, réseau en service"], ["Voyageurs", "Itinéraires avec correspondances"]],
     vignette: "radial-gradient(circle at 72% 40%, rgba(194,155,255,.3) 0%, rgba(194,155,255,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
   },
+  {
+    slug: "ascii",
+    titre: "ASCII",
+    resume: "Une scène 3D, une image, une vidéo ou ta webcam, redessinées en direct avec des caractères.",
+    date: "2026-12-04",
+    tags: ["shader", "three.js", "typographie"],
+    mots: ["caractères", "glyphes", "contours", "katakana", "binaire", "luminance"],
+    couleur: "#6dffb3",
+    fiche: [["Sources", "3D, modèle .glb, image, vidéo, webcam"], ["Caractères", "Classique, blocs, binaire, katakana"], ["Rendu", "Shader WebGL, contours orientés"]],
+    vignette: "radial-gradient(circle at 72% 40%, rgba(109,255,179,.26) 0%, rgba(109,255,179,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
+  },
 ];

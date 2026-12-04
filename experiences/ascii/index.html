@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ASCII</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500&display=swap&text=%E3%83%BC%E3%83%BD%E3%83%8E%E3%82%A4%E3%83%98%E3%83%95%E3%82%AF%E3%82%B7%E3%83%84%E3%82%BD%E3%83%B3%E3%83%9F%E3%83%8F%E3%83%9B%E3%83%A1%E3%83%8C%E3%83%A2%E3%82%AD%E3%82%B5%E3%82%AB%E3%83%8D%E3%83%A0%E3%83%B0%E3%83%B1%E3%83%A8%E3%83%A9%E3%83%AA%E3%83%AB" rel="stylesheet">
+  <link rel="stylesheet" href="../../commun/base.css">
+  <style>:root { --accent: #6dffb3; } /* teinte de l'expérience, reprise par les boutons et les chiffres */</style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    [hidden] { display: none !important; }
+    html, body { height: 100%; overflow: hidden; }
+    body { background: #1b1d23; touch-action: none; user-select: none; -webkit-user-select: none; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #fond { z-index: 0; }
+    #scene { z-index: 1; }
+    #scene[data-source="3d"] { cursor: grab; }
+    #scene[data-source="3d"]:active { cursor: grabbing; }
+
+    .titre {
+      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 16px; z-index: 3;
+      display: flex; align-items: baseline; gap: 14px; pointer-events: none;
+    }
+    .titre a { pointer-events: auto; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .titre h1 { margin: 0; }
+
+    .panneau {
+      position: fixed; z-index: 3; right: 16px; top: max(16px, env(safe-area-inset-top));
+      width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+      padding: 14px 16px 16px; font-size: .9rem;
+    }
+    .panneau.replie { width: auto; }
+    .panneau.replie .corps { display: none; }
+    .entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .fps { font-variant-numeric: tabular-nums; color: var(--texte-doux); margin-left: auto; }
+    .bouton-icone { border: 1px solid var(--bord); width: 28px; height: 28px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+    .panneau.replie #replier svg { transform: rotate(180deg); }
+    .corps { margin-top: 12px; display: grid; gap: 14px; }
+    .ligne { display: grid; gap: 6px; }
+    .ligne-tete { display: flex; justify-content: space-between; color: var(--texte-doux); }
+    input[type=range] { width: 100%; }
+    .segments { display: grid; gap: 4px; padding: 3px; }
+    .segments button { border: 0; background: none; cursor: pointer; color: var(--texte-doux); display: grid; justify-items: center; gap: 4px; }
+    #sources { grid-template-columns: repeat(4, 1fr); }
+    #sources button { padding: 8px 0 7px; font-size: 13px; }
+    #jeux { grid-template-columns: repeat(2, 1fr); }
+    #couleurs, #cadrages { grid-template-columns: repeat(2, 1fr); }
+    .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .presets button, .actions button { padding: 8px 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .presets button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-encre); }
+    .actions { display: grid; grid-template-columns: 1fr; gap: 6px; }
+    .actions.deux { grid-template-columns: 1fr 1fr; }
+    .interrupteurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .interrupteurs button { padding: 7px 0; cursor: pointer; }
+    .source-reglages { display: grid; gap: 10px; }
+    .source-reglages[hidden] { display: none; }
+    .fichier { color: var(--texte-doux); font-size: .82rem; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fichier:empty { display: none; }
+    .astuce { margin: 0; line-height: 1.45; }
+
+    /* Invitation au centre quand la source attend un fichier */
+    .invite {
+      position: fixed; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      display: grid; justify-items: center; gap: 14px; text-align: center; width: min(360px, calc(100vw - 32px));
+      pointer-events: none;
+    }
+    .invite[hidden] { display: none; }
+    .invite svg { color: var(--accent); }
+    .invite p { margin: 0; font: 600 18px/1.3 var(--police-titre); text-transform: uppercase; letter-spacing: .05em; text-shadow: 0 1px 10px rgba(0,0,0,.6); }
+    .invite small { color: var(--texte-doux); font-size: .9rem; }
+    .invite button {
+      pointer-events: auto; cursor: pointer; border: 0; background: var(--accent); color: var(--accent-encre);
+      padding: 10px 20px; display: inline-flex; align-items: center; gap: 8px;
+      font: italic 800 16px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .04em;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    }
+
+    /* Zone de dépôt */
+    .depot {
+      position: fixed; inset: 12px; z-index: 4; pointer-events: none; display: grid; place-items: center;
+      border: 2px dashed var(--accent); background: rgba(11, 11, 14, .55); opacity: 0; transition: opacity .15s ease;
+    }
+    .depot.visible { opacity: 1; }
+    .depot div { display: grid; justify-items: center; gap: 10px; font: italic 800 26px/1 var(--police-titre); text-transform: uppercase; color: var(--accent); }
+
+    @media (max-width: 600px) { .panneau { top: calc(max(16px, env(safe-area-inset-top)) + 46px); max-height: calc(100vh - 80px); } }
+  </style>
+  <link rel="stylesheet" href="../../commun/experience.css">
+</head>
+<body>
+  <canvas id="fond"></canvas>
+  <canvas id="scene" aria-label="Rendu en caractères ASCII" data-source="3d"></canvas>
+
+  <header class="titre">
+    <a href="../../index.html"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7H2M6 3L2 7l4 4"/></svg>Expérimentations</a>
+    <h1 data-num="04">ASCII</h1>
+  </header>
+
+  <div class="invite" id="invite" hidden>
+    <svg id="invite-icone" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+    <p id="invite-texte"></p>
+    <small id="invite-detail"></small>
+    <button id="invite-bouton"></button>
+  </div>
+
+  <div class="depot" id="depot" aria-hidden="true">
+    <div>
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg>
+      Dépose ton fichier
+    </div>
+  </div>
+
+  <section class="panneau verre" id="panneau">
+    <div class="entete">
+      <strong>Réglages</strong>
+      <span class="fps" id="fps">0 i/s</span>
+      <button class="bouton-icone" id="replier" aria-label="Replier les réglages" aria-expanded="true">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l4-4 4 4"/></svg>
+      </button>
+    </div>
+    <div class="corps">
+      <div class="ligne">
+        <span class="ligne-tete">Source</span>
+        <div class="segments" id="sources">
+          <button data-source="3d" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>3D</button>
+          <button data-source="image" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>Image</button>
+          <button data-source="video" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>Vidéo</button>
+          <button data-source="webcam" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="2.8"/><path d="M8 21h8M12 17v4"/></svg>Webcam</button>
+        </div>
+      </div>
+
+      <div class="source-reglages" data-pour="3d">
+        <div class="presets" id="formes">
+          <button data-forme="noeud" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2c3 0 4 3 2 5S4 11 4 13s5 1 7-1 1-7-3-7-5 4-3 6 6 1 7-1"/></svg>Nœud</button>
+          <button data-forme="tore" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="8" cy="8" rx="6.5" ry="4"/><ellipse cx="8" cy="7.6" rx="2.6" ry="1.2"/></svg>Tore</button>
+          <button data-forme="facettes" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5l5.8 3.3v6.4L8 14.5l-5.8-3.3V4.8z"/><path d="M8 1.5L5 8l3 6.5L11 8zM2.2 4.8L5 8l-2.8 3.2M13.8 4.8L11 8l2.8 3.2M5 8h6"/></svg>Facettes</button>
+          <button data-forme="cubes" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="8.5" width="5" height="5"/><rect x="9.5" y="9.5" width="4" height="4"/><rect x="6" y="2" width="4.5" height="4.5"/></svg>Cubes</button>
+        </div>
+        <div class="actions">
+          <button id="choisir-modele"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>Importer un modèle .glb</button>
+        </div>
+        <p class="fichier" id="nom-modele"></p>
+        <label class="ligne">
+          <span class="ligne-tete">Rotation <output id="rotation-val">0,5</output></span>
+          <input type="range" id="rotation" min="0" max="2" step="0.1" value="0.5">
+        </label>
+      </div>
+
+      <div class="source-reglages" data-pour="image" hidden>
+        <div class="actions">
+          <button id="choisir-image"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>Choisir une image</button>
+        </div>
+        <p class="fichier" id="nom-image"></p>
+      </div>
+
+      <div class="source-reglages" data-pour="video" hidden>
+        <div class="actions deux">
+          <button id="choisir-video"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>Choisir</button>
+          <button id="lecture" disabled><svg id="lecture-icone" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span id="lecture-texte">Pause</span></button>
+        </div>
+        <p class="fichier" id="nom-video"></p>
+      </div>
+
+      <div class="source-reglages" data-pour="webcam" hidden>
+        <div class="actions">
+          <button id="webcam-bouton"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span id="webcam-texte">Activer la webcam</span></button>
+        </div>
+        <p class="fichier" id="etat-webcam"></p>
+      </div>
+
+      <div class="ligne">
+        <span class="ligne-tete">Cadrage</span>
+        <div class="segments" id="cadrages">
+          <button data-cadrage="contenir" aria-pressed="true">Contenir</button>
+          <button data-cadrage="remplir" aria-pressed="false">Remplir</button>
+        </div>
+      </div>
+
+      <div class="ligne">
+        <span class="ligne-tete">Caractères</span>
+        <div class="segments" id="jeux">
+          <button data-jeu="classique" aria-pressed="true">Classique</button>
+          <button data-jeu="blocs" aria-pressed="false">Blocs</button>
+          <button data-jeu="binaire" aria-pressed="false">Binaire</button>
+          <button data-jeu="katakana" aria-pressed="false">Katakana</button>
+        </div>
+      </div>
+      <label class="ligne">
+        <span class="ligne-tete">Taille des cases <output id="taille-val">10 px</output></span>
+        <input type="range" id="taille" min="5" max="32" step="1" value="10">
+      </label>
+      <div class="ligne">
+        <span class="ligne-tete">Couleur</span>
+        <div class="segments" id="couleurs">
+          <button data-couleur="teinte" aria-pressed="true">Teinte</button>
+          <button data-couleur="origine" aria-pressed="false">D'origine</button>
+        </div>
+      </div>
+      <label class="ligne">
+        <span class="ligne-tete">Contraste <output id="contraste-val">1,3</output></span>
+        <input type="range" id="contraste" min="0.5" max="3" step="0.1" value="1.3">
+      </label>
+      <label class="ligne">
+        <span class="ligne-tete">Luminosité <output id="lumiere-val">0</output></span>
+        <input type="range" id="lumiere" min="-0.5" max="0.5" step="0.02" value="0">
+      </label>
+      <label class="ligne" id="ligne-seuil">
+        <span class="ligne-tete">Seuil des contours <output id="seuil-val">0,6</output></span>
+        <input type="range" id="seuil" min="0.15" max="2" step="0.05" value="0.6">
+      </label>
+      <div class="interrupteurs">
+        <button id="contours" aria-pressed="false" title="Remplace les arêtes par des traits orientés">Contours</button>
+        <button id="inverser" aria-pressed="false">Inverser</button>
+        <button id="brut" aria-pressed="false" title="Affiche la source sans conversion, pour comparer">Source</button>
+      </div>
+      <p class="astuce">Glisse une image, une vidéo ou un modèle .glb n'importe où sur la page. En 3D, fais tourner l'objet en le glissant et zoome à la molette.</p>
+    </div>
+  </section>
+
+  <input type="file" id="fichier-modele" accept=".glb,.gltf,.bin,image/*" multiple hidden>
+  <input type="file" id="fichier-image" accept="image/*" hidden>
+  <input type="file" id="fichier-video" accept="video/*" hidden>
+
+  <script type="module" src="main.js"></script>
+  <script type="module" src="../../commun/experience.js"></script>
+</body>
+</html>

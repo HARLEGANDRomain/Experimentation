@@ -54,8 +54,20 @@ const GLYPHES = {
       ${L.map(([c, d]) => `<path d="${d}" stroke="#15161b" stroke-width="9" fill="none" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`).join("")}
       ${st.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#15161b" stroke="#f3f4f0" stroke-width="2"/>`).join("")}</svg>`;
   },
+  ascii() {
+    // Une sphère en caractères, de plus en plus dense vers la lumière
+    const rampe = " .:-=+*x#%@"; let o = "";
+    for (let j = 0; j < 9; j++) for (let i = 0; i < 22; i++) {
+      const x = (i - 10.5) / 10, y = (j - 4) / 4.4, d = x * x + y * y;
+      if (d >= 1) continue;
+      const z = Math.sqrt(1 - d), l = Math.max(0, -0.5 * x - 0.55 * y + 0.67 * z);
+      const c = rampe[Math.min(rampe.length - 1, 1 + Math.floor(l * (rampe.length - 1)))];
+      o += `<text x="${150 + i * 6.4}" y="${17 + j * 11}">${c === "&" ? "&amp;" : c}</text>`;
+    }
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g fill="rgba(109,255,179,.9)" font-family="JetBrains Mono, Consolas, monospace" font-weight="700" font-size="10.5">${o}</g></svg>`;
+  },
 };
-
 // ---------- Grille de cartes ----------
 // Les emplacements verrouillés gardent leur place dans la séquence, après les expériences.
 const CADENAS = `<svg width="15" height="17" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a4 4 0 0 1 8 0v3"/></svg>`;

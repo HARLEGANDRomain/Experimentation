@@ -73,3 +73,16 @@ Les paramètres de comportement sont dans `PARAMS_DEFAUT` en haut de `simulation
 - `rendu.js` : lignes, poignées de prolongement, stations avec pictogrammes, jauge d'affluence, rames chargées. Réutilisé par l'aperçu de l'accueil.
 - `main.js` : outils Tracer (nouvelle ligne, prolonger par la poignée, raccourcir en revenant, boucler, faire passer une ligne par une station),
   Station (poser, déplacer), Gomme ; annuler, rames par ligne, affluence, vitesse, croissance.
+
+## ASCII
+
+`experiences/ascii/` : une source convertie en caractères en direct, sur le GPU (Three.js 0.170 chargé depuis jsDelivr par une import map).
+
+- Sources : scène 3D (nœud, tore, facettes, cubes, ou modèle `.glb` / `.gltf` glissé-déposé, animations comprises, Draco et Meshopt pris en charge),
+  image, vidéo locale (en boucle, sans le son) et webcam (en miroir). Tout fichier peut être déposé n'importe où sur la page.
+- `scene3d.js` : la scène est rendue en demi-résolution dans une texture hors écran, avec rotation automatique et caméra orbitale.
+- `atlas.js` : planche de caractères dessinée dans un canvas 2D, triée par densité d'encre mesurée. Jeux Classique, Blocs (trames dessinées),
+  Binaire, Katakana (Noto Sans JP, sous-ensemble). Quatre caractères de contour sont ajoutés à la fin.
+- `shader.js` : une passe plein écran. Luminosité moyenne de chaque case (4 échantillons), contraste, luminosité, inversion,
+  couleur unie dans la teinte ou couleurs d'origine. Mode contours : filtre de Sobel sur les cases voisines, arêtes remplacées par | / _ \ selon l'orientation.
+- `apercu.js` : aperçu léger de l'accueil, un tore calculé sur le processeur et écrit en caractères dans un canvas 2D.
