@@ -49,4 +49,15 @@ export const experiences = [
     fiche: [["Sources", "3D, modèle .glb, image, vidéo, webcam"], ["Caractères", "Classique, blocs, binaire, katakana"], ["Rendu", "Shader WebGL, contours orientés"]],
     vignette: "radial-gradient(circle at 72% 40%, rgba(109,255,179,.26) 0%, rgba(109,255,179,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
   },
+  {
+    slug: "morphing",
+    titre: "Morphing",
+    resume: "Des milliers de points qui passent d'une forme à l'autre : sphère, nœud, galaxie, ton propre mot, ou des contours qui se déforment.",
+    date: "2026-12-06",
+    tags: ["animation", "interpolation", "canvas"],
+    mots: ["formes", "points", "tourbillon", "interpolation", "contours", "métamorphose"],
+    couleur: "#ff7ac6",
+    fiche: [["Modes", "Nuage 3D, contour 2D"], ["Trajets", "Direct, tourbillon, explosion, onde"], ["Interaction", "Tourner, zoomer, écarter les points"]],
+    vignette: "radial-gradient(circle at 72% 40%, rgba(255,122,198,.28) 0%, rgba(255,122,198,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
+  },
 ];

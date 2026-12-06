@@ -12,12 +12,14 @@ import { chargerSituation } from "../experiences/metro/situations.js";
 import { dessinerReseau } from "../experiences/metro/rendu.js";
 import { dessinerFond } from "../commun/fond.js";
 import { creerApercuAscii } from "../experiences/ascii/apercu.js";
+import { creerApercuMorphing } from "../experiences/morphing/apercu.js";
 
 export function creerApercu(slug, canvas) {
   if (slug === "murmuration") return apercuMurmuration(canvas);
   if (slug === "toile") return apercuToile(canvas);
   if (slug === "metro") return apercuMetro(canvas);
   if (slug === "ascii") return creerApercuAscii(canvas);
+  if (slug === "morphing") return creerApercuMorphing(canvas);
   return null;
 }
 

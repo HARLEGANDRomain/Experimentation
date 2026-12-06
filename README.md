@@ -86,3 +86,15 @@ Les paramètres de comportement sont dans `PARAMS_DEFAUT` en haut de `simulation
 - `shader.js` : une passe plein écran. Luminosité moyenne de chaque case (4 échantillons), contraste, luminosité, inversion,
   couleur unie dans la teinte ou couleurs d'origine. Mode contours : filtre de Sobel sur les cases voisines, arêtes remplacées par | / _ \ selon l'orientation.
 - `apercu.js` : aperçu léger de l'accueil, un tore calculé sur le processeur et écrit en caractères dans un canvas 2D.
+
+## Morphing
+
+`experiences/morphing/` : des formes qui se transforment les unes en les autres, rendu Canvas 2D.
+
+- `formes.js` : contours 2D (cercle, carré, triangle, étoile, cœur, fleur, infini, forme au hasard) rééchantillonnés à pas constant,
+  et nuages 3D (sphère, cube, tore, nœud, hélice, galaxie, cœur, texte tapé). Correspondance « proche » : décalage circulaire du contour
+  qui minimise le trajet total, ou tri des nuages en bandes de latitude en serpentin ; « mélangée » : permutation au hasard.
+- `morph.js` : chaque point suit une cible animée (courbe Linéaire/Douce/Élastique/Rebond, trajet Direct/Tourbillon/Explosion/Onde,
+  décalage par hasard, balayage ou depuis le centre) au moyen d'un ressort amorti (réglage Inertie). Le pointeur écarte les points.
+- `rendu.js` : points en perspective groupés par paliers de couleur (profondeur, vitesse, suivi par numéro), ou tracé fermé avec halo. Réutilisé par l'aperçu.
+- `main.js` : enchaînement automatique, glisser pour tourner, molette pour zoomer, traînée, trajets visibles. Espace : pause, flèche droite : forme suivante.

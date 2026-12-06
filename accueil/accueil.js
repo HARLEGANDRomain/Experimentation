@@ -67,6 +67,20 @@ const GLYPHES = {
     return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
       <g fill="rgba(109,255,179,.9)" font-family="JetBrains Mono, Consolas, monospace" font-weight="700" font-size="10.5">${o}</g></svg>`;
   },
+  morphing() {
+    // Un cercle qui devient une étoile : points répartis sur le tracé, de plus en plus étoilés vers la droite
+    let o = "";
+    const n = 44;
+    for (const [cx, m, a] of [[130, 0, .35], [190, .5, .6], [250, 1, .95]]) {
+      for (let i = 0; i < n; i++) {
+        const t = i / n * Math.PI * 2 - Math.PI / 2, k = (i % (n / 5)) / (n / 5);
+        const etoile = 1 - Math.abs(k - 0.5) * 2, r = 30 * (1 - m) + m * (13 + 19 * (1 - etoile) ** 1.6);
+        o += `<rect x="${(cx + Math.cos(t + Math.PI / 2 * 0) * r - 1.1).toFixed(1)}" y="${(60 + Math.sin(t) * r - 1.1).toFixed(1)}" width="2.2" height="2.2" opacity="${a}"/>`;
+      }
+    }
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g fill="rgba(255,122,198,.95)">${o}</g></svg>`;
+  },
 };
 // ---------- Grille de cartes ----------
 // Les emplacements verrouillés gardent leur place dans la séquence, après les expériences.
