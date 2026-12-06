@@ -60,4 +60,15 @@ export const experiences = [
     fiche: [["Modes", "Nuage 3D, contour 2D"], ["Trajets", "Direct, tourbillon, explosion, onde"], ["Interaction", "Tourner, zoomer, écarter les points"]],
     vignette: "radial-gradient(circle at 72% 40%, rgba(255,122,198,.28) 0%, rgba(255,122,198,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
   },
+  {
+    slug: "metaballs",
+    titre: "Metaballs",
+    resume: "Pose des cercles, des carrés, des étoiles… et regarde-les fondre les uns dans les autres comme des gouttes de matière, librement ou au rythme d'une grille.",
+    date: "2026-12-06",
+    tags: ["champ implicite", "webgl", "grille"],
+    mots: ["fusion", "gouttes", "matière", "aimant", "marche", "chute", "vie", "métamorphose"],
+    couleur: "#ffc94a",
+    fiche: [["Formes", "Cercle, carré, triangle, anneau, barre, étoile"], ["Grille", "Aimant, marche, chute, jeu de la vie"], ["Rendu", "Champ de distance fusionné, WebGL2"]],
+    vignette: "radial-gradient(circle at 72% 40%, rgba(255,201,74,.28) 0%, rgba(255,201,74,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
+  },
 ];

@@ -81,6 +81,15 @@ const GLYPHES = {
     return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
       <g fill="rgba(255,122,198,.95)">${o}</g></svg>`;
   },
+  metaballs() {
+    // Trois gouttes (cercle, carré, étoile) qui se rejoignent : flou puis seuil (filtre « goo »)
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <defs><filter id="goo-metaballs" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="7"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11"/></filter></defs>
+      <g fill="rgba(255,201,74,.95)" filter="url(#goo-metaballs)">
+        <circle cx="150" cy="62" r="24"/><rect x="183" y="30" width="38" height="38" transform="rotate(14 202 49)"/>
+        <circle cx="236" cy="82" r="17"/><circle cx="268" cy="44" r="11"/><circle cx="112" cy="40" r="9"/>
+      </g></svg>`;
+  },
 };
 // ---------- Grille de cartes ----------
 // Les emplacements verrouillés gardent leur place dans la séquence, après les expériences.

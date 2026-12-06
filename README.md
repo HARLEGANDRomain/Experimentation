@@ -98,3 +98,22 @@ Les paramètres de comportement sont dans `PARAMS_DEFAUT` en haut de `simulation
   décalage par hasard, balayage ou depuis le centre) au moyen d'un ressort amorti (réglage Inertie). Le pointeur écarte les points.
 - `rendu.js` : points en perspective groupés par paliers de couleur (profondeur, vitesse, suivi par numéro), ou tracé fermé avec halo. Réutilisé par l'aperçu.
 - `main.js` : enchaînement automatique, glisser pour tourner, molette pour zoomer, traînée, trajets visibles. Espace : pause, flèche droite : forme suivante.
+
+## Metaballs
+
+`experiences/metaballs/` : des formes posées à la main qui fusionnent comme des gouttes de matière, librement ou selon une grille.
+
+- `formes.js` : six formes (cercle, carré, triangle, anneau, barre, étoile) décrites par des champs de distance signée, en JavaScript et en GLSL.
+  Chaque forme apporte un poids w(d) égal à 1 sur son contour ; le contour fusionné est là où la somme vaut 1.
+  Forme de la fusion : Losange = w = exp(-d / k) (fusion classique), Ronde = (1 - d / L)^1,5, Carrée = (1 - d / L)^1
+  (L calculé pour que deux formes se touchent à la même distance, k = réglage Fusion). C'est l'exposant qui fixe la forme
+  du creux entre quatre formes : rond, carré ou losange. Métamorphose d'une forme en une autre par mélange des deux distances.
+- `simulation.js` : mouvement libre (dérive, attraction, écart minimal, rebonds sur les bords, lancer au pointeur) et règles de grille :
+  Aucune (repère seul), Aimant (ressort vers le centre de la case, quart de tour, taille alignée sur la case), Marche (une case par battement,
+  tourne devant un obstacle), Chute (sable, rangée complète dissoute, pluie de formes), Vie (Conway sur tore, la forme qui naît reprend la plus fréquente autour).
+- `rendu-webgl.js` : WebGL2. Passe 1, chaque forme est tamponnée (quad instancié, mélange additif) dans une texture RGBA16F ;
+  passe 2, rendu Plein (aplat), Contour ou Niveaux (lignes tous les 12 px), anticrénelé sur D. Six nuanciers de couleur et une couleur au choix (`couleurs()` des deux rendus), couleur exacte par défaut, option Nuances.
+- `rendu-2d.js` : même champ calculé sur le processeur (un échantillon tous les 3 px), pour le repli sans WebGL2 et l'aperçu de l'accueil.
+- `main.js` : poser (clic), lancer (glisser), sélectionner une forme posée (taille, rotation, « Toutes », supprimer), gomme, double-clic pour changer de forme, molette pour la taille, Maj + molette pour la rotation,
+  peinture de cases en mode grille. Touches : 1 à 8 pour les outils, G pour la grille, Espace pour la pause, Suppr pour effacer la forme survolée.
+

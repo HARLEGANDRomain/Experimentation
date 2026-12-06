@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Metaballs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../commun/base.css">
+  <style>:root { --accent: #ffc94a; } /* teinte de l'expérience, reprise par les boutons et les chiffres */</style>
+  <style>
+    [hidden] { display: none !important; }
+    html, body { height: 100%; overflow: hidden; }
+    body { background: #1b1d23; touch-action: none; user-select: none; -webkit-user-select: none; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #fond { z-index: 0; }
+    #champ { z-index: 1; pointer-events: none; }
+    #scene { z-index: 2; cursor: crosshair; }
+    #scene.survol { cursor: grab; }
+    #scene.glisse { cursor: grabbing; }
+    #scene.gomme { cursor: cell; }
+
+    .titre {
+      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 16px; z-index: 4;
+      display: flex; align-items: baseline; gap: 14px; pointer-events: none;
+    }
+    .titre a { pointer-events: auto; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .titre h1 { margin: 0; }
+
+    .panneau {
+      position: fixed; z-index: 4; right: 16px; top: max(16px, env(safe-area-inset-top));
+      width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+      padding: 14px 16px 16px; font-size: .9rem;
+    }
+    .panneau.replie { width: auto; }
+    .panneau.replie .corps { display: none; }
+    .entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .fps { font-variant-numeric: tabular-nums; color: var(--texte-doux); margin-left: auto; }
+    .bouton-icone { border: 1px solid var(--bord); width: 28px; height: 28px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+    .panneau.replie #replier svg { transform: rotate(180deg); }
+    .corps { margin-top: 12px; display: grid; gap: 14px; }
+    .ligne { display: grid; gap: 6px; }
+    .ligne-tete { display: flex; justify-content: space-between; color: var(--texte-doux); }
+    input[type=range] { width: 100%; }
+    .segments { display: grid; gap: 4px; padding: 3px; }
+    .segments button { border: 0; background: none; cursor: pointer; color: var(--texte-doux); display: grid; justify-items: center; gap: 4px; }
+    #styles, #profils { grid-template-columns: repeat(3, 1fr); }
+    #profils button { padding: 7px 0 6px !important; }
+    #regles { grid-template-columns: repeat(5, 1fr); }
+    #regles button { font-size: 13px !important; padding: 7px 0 6px !important; }
+    #regles svg { width: 18px; height: 18px; }
+    .formes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .formes button {
+      padding: 7px 0 6px; cursor: pointer; display: grid; justify-items: center; gap: 4px;
+      border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04); color: var(--texte);
+      font: 700 13px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .03em;
+      clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+    }
+    .formes button:hover { background: rgba(255, 255, 255, .1); }
+    .formes button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-encre); }
+    .formes svg { width: 20px; height: 20px; }
+    .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .actions button { padding: 8px 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .interrupteurs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .interrupteurs button { padding: 7px 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .sous { font: italic 800 15px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin: 4px 0 -4px; }
+    .nuancier { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .nuancier button, .nuancier .perso {
+      height: 30px; padding: 0; cursor: pointer; border: 1px solid rgba(255, 255, 255, .14);
+      clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+    }
+    .nuancier button[aria-pressed=true], .nuancier .perso.actif { outline: 2px solid var(--texte); outline-offset: -4px; }
+    .nuancier .perso { position: relative; display: grid; place-items: center; background: rgba(255, 255, 255, .06); color: var(--texte); }
+    .nuancier .perso input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+    .nuancier .perso svg { pointer-events: none; }
+    .astuce { margin: 0; line-height: 1.45; }
+
+    /* Règle en cours, en bas de l'écran */
+    .etat {
+      position: fixed; z-index: 3; left: 16px; bottom: max(16px, env(safe-area-inset-bottom));
+      display: grid; gap: 7px; min-width: 210px; pointer-events: none;
+    }
+    .etat-nom { display: flex; align-items: baseline; gap: 10px; font: italic 900 34px/.9 var(--police-titre); text-transform: uppercase; text-shadow: 0 2px 16px rgba(0,0,0,.5); }
+    .etat-nom small { font: 600 14px/1 var(--police-titre); letter-spacing: .06em; color: var(--texte-doux); font-style: normal; }
+    .etat-barre { height: 4px; background: rgba(255, 255, 255, .14); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+    .etat-barre i { display: block; height: 100%; width: 0; background: var(--accent); }
+
+    @media (max-width: 600px) {
+      .panneau { top: calc(max(16px, env(safe-area-inset-top)) + 46px); max-height: calc(100vh - 80px); }
+      .etat-nom { font-size: 26px; }
+    }
+  </style>
+  <link rel="stylesheet" href="../../commun/experience.css">
+</head>
+<body>
+  <canvas id="fond"></canvas>
+  <canvas id="champ"></canvas>
+  <canvas id="scene" aria-label="Formes qui fusionnent comme des gouttes de matière"></canvas>
+
+  <header class="titre">
+    <a href="../../index.html"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7H2M6 3L2 7l4 4"/></svg>Expérimentations</a>
+    <h1 data-num="06">Metaballs</h1>
+  </header>
+
+  <div class="etat" aria-live="polite">
+    <div class="etat-nom"><span id="etat-nom">Libre</span><small id="etat-detail"></small></div>
+    <div class="etat-barre"><i id="etat-barre"></i></div>
+  </div>
+
+  <section class="panneau verre" id="panneau">
+    <div class="entete">
+      <strong>Réglages</strong>
+      <span class="fps" id="fps">0 i/s</span>
+      <button class="bouton-icone" id="replier" aria-label="Replier les réglages" aria-expanded="true">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l4-4 4 4"/></svg>
+      </button>
+    </div>
+    <div class="corps">
+      <div class="formes" id="outils" aria-label="Forme à poser">
+        <button data-outil="0" aria-pressed="true" title="Cercle (1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>Cercle</button>
+        <button data-outil="1" aria-pressed="false" title="Carré (2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15"/></svg>Carré</button>
+        <button data-outil="2" aria-pressed="false" title="Triangle (3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 15h-17z"/></svg>Triangle</button>
+        <button data-outil="3" aria-pressed="false" title="Anneau (4)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg>Anneau</button>
+        <button data-outil="4" aria-pressed="false" title="Barre (5)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8.5" width="18" height="7" rx="3.5"/></svg>Barre</button>
+        <button data-outil="5" aria-pressed="false" title="Étoile (6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 6 6.4.6-4.8 4.3 1.4 6.3L12 17l-5.6 3.2 1.4-6.3L3 9.6 9.4 9z"/></svg>Étoile</button>
+        <button data-outil="hasard" aria-pressed="false" title="Une forme au hasard à chaque clic (7)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Hasard</button>
+        <button data-outil="gomme" aria-pressed="false" title="Effacer les formes (8)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 19.5L3.8 14.8a1.6 1.6 0 0 1 0-2.3l8.7-8.7a1.6 1.6 0 0 1 2.3 0l4.7 4.7a1.6 1.6 0 0 1 0 2.3l-8.6 8.7z"/><path d="M8 9l7 7M8.5 19.5H20"/></svg>Gomme</button>
+      </div>
+
+      <div class="actions">
+        <button id="pause" aria-pressed="false"><svg id="pause-icone" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span id="pause-texte">Pause</span></button>
+        <button id="semer"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="8" r="2.4"/><circle cx="16" cy="6" r="1.8"/><circle cx="13" cy="14" r="3"/><circle cx="6" cy="17" r="1.6"/><circle cx="19" cy="17" r="1.8"/></svg>Semer</button>
+        <button id="vider"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/></svg>Vider</button>
+      </div>
+
+      <div id="groupe-selection" hidden>
+        <p class="sous" style="margin-bottom:10px">Forme sélectionnée</p>
+        <div class="corps" style="margin:0">
+          <label class="ligne">
+            <span class="ligne-tete">Taille <output id="sel-taille-val">32</output></span>
+            <input type="range" id="sel-taille" min="8" max="200" step="1" value="32">
+          </label>
+          <label class="ligne">
+            <span class="ligne-tete">Rotation <output id="sel-rotation-val">0°</output></span>
+            <input type="range" id="sel-rotation" min="0" max="360" step="1" value="0">
+          </label>
+          <div class="actions" style="grid-template-columns:1fr 1fr">
+            <button id="sel-toutes" title="Donne cette taille à toutes les formes posées"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="3.5"/><circle cx="17" cy="7" r="3.5"/><circle cx="7" cy="17" r="3.5"/><circle cx="17" cy="17" r="3.5"/></svg>Toutes</button>
+            <button id="sel-supprimer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/></svg>Supprimer</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="sous">Matière</p>
+      <div class="ligne">
+        <span class="ligne-tete">Rendu</span>
+        <div class="segments" id="styles">
+          <button data-v="plein" aria-pressed="true">Plein</button>
+          <button data-v="contour" aria-pressed="false">Contour</button>
+          <button data-v="niveaux" aria-pressed="false">Niveaux</button>
+        </div>
+      </div>
+      <div class="ligne">
+        <span class="ligne-tete">Couleur <output id="couleur-nom">Ambre</output></span>
+        <div class="nuancier" id="nuancier">
+          <label class="perso" title="Couleur au choix" aria-label="Couleur au choix">
+            <input type="color" id="couleur-perso" value="#ffc94a">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5M17 2.5a2.1 2.1 0 0 1 3 3L9 16.5 4 20l3.5-5z"/></svg>
+          </label>
+        </div>
+      </div>
+      <label class="ligne">
+        <span class="ligne-tete">Fusion <output id="fusion-val">22</output></span>
+        <input type="range" id="fusion" min="2" max="60" step="1" value="22">
+      </label>
+      <div class="ligne">
+        <span class="ligne-tete">Forme de la fusion</span>
+        <div class="segments" id="profils">
+          <button data-v="1.5" aria-pressed="true" title="Ponts arrondis : le creux entre quatre formes est un rond"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 3h18v18H3zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>Ronde</button>
+          <button data-v="1" aria-pressed="false" title="Ponts droits : le creux est un carré aligné sur l'écran"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 3h18v18H3zM8.5 8.5v7h7v-7z"/></svg>Carrée</button>
+          <button data-v="0" aria-pressed="false" title="Fusion classique : le creux est un losange"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 3h18v18H3zM12 7.5L7.5 12 12 16.5 16.5 12z"/></svg>Losange</button>
+        </div>
+      </div>
+      <label class="ligne" id="ligne-taille">
+        <span class="ligne-tete">Taille des nouvelles <output id="taille-val">32</output></span>
+        <input type="range" id="taille" min="8" max="160" step="1" value="32">
+      </label>
+      <div class="interrupteurs">
+        <button id="metamorphose" aria-pressed="false" style="grid-column:span 2" title="Chaque forme se change de temps en temps en une autre">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="12" r="4.5"/><rect x="13" y="7.5" width="9" height="9" opacity=".7"/></svg>Métamorphose</button>
+        <button id="nuances" aria-pressed="false" title="Chaque forme prend une nuance entre la couleur choisie et une version plus profonde">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5" opacity=".45"/></svg>Nuances</button>
+        <button id="squelette" aria-pressed="false" title="Montre le contour de chaque forme sous la matière">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 2" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="16" cy="12" r="4.5"/></svg>Squelette</button>
+      </div>
+
+      <div class="groupe-mouvement" id="groupe-mouvement">
+        <p class="sous" style="margin-bottom:10px">Mouvement</p>
+        <div class="corps" style="margin:0">
+          <label class="ligne">
+            <span class="ligne-tete">Dérive <output id="derive-val">0,5</output></span>
+            <input type="range" id="derive" min="0" max="2" step="0.05" value="0.5">
+          </label>
+          <label class="ligne">
+            <span class="ligne-tete">Attraction <output id="attraction-val">0,2</output></span>
+            <input type="range" id="attraction" min="0" max="2" step="0.05" value="0.2">
+          </label>
+        </div>
+      </div>
+
+      <p class="sous">Grille</p>
+      <div class="interrupteurs" style="grid-template-columns:1fr">
+        <button id="grille" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/></svg><span id="grille-texte">Afficher la grille</span></button>
+      </div>
+      <div class="ligne" data-grille hidden>
+        <span class="ligne-tete">Règle</span>
+        <div class="segments" id="regles">
+          <button data-v="aucune" aria-pressed="false" title="La grille est affichée, les formes restent libres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4h16v16H4z" opacity=".5"/><circle cx="10" cy="13" r="3.5"/></svg>Aucune</button>
+          <button data-v="aimant" aria-pressed="true" title="Les formes sont tirées vers le centre des cases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/></svg>Aimant</button>
+          <button data-v="marche" aria-pressed="false" title="Une case par battement, demi-tour devant un obstacle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="9" width="6" height="6"/><rect x="10" y="9" width="6" height="6" opacity=".6"/><rect x="17" y="9" width="4" height="6" opacity=".3"/></svg>Marche</button>
+          <button data-v="chute" aria-pressed="false" title="Les formes tombent et s'empilent comme du sable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="9" y="3" width="6" height="6" opacity=".5"/><path d="M3 15h6v6H3zM9 15h6v6H9zM15 15h6v6h-6z"/></svg>Chute</button>
+          <button data-v="vie" aria-pressed="false" title="Automate de Conway : naissance à 3 voisines, survie à 2 ou 3"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="9.5" y="3.5" width="5" height="5"/><rect x="15.5" y="9.5" width="5" height="5"/><rect x="3.5" y="15.5" width="5" height="5"/><rect x="9.5" y="15.5" width="5" height="5"/><rect x="15.5" y="15.5" width="5" height="5"/></svg>Vie</button>
+        </div>
+      </div>
+      <label class="ligne" data-grille hidden>
+        <span class="ligne-tete">Taille des cases <output id="case-val">64 px</output></span>
+        <input type="range" id="case" min="32" max="128" step="4" value="64">
+      </label>
+      <label class="ligne" id="ligne-cadence" hidden>
+        <span class="ligne-tete">Cadence <output id="cadence-val">3 / s</output></span>
+        <input type="range" id="cadence" min="0.5" max="14" step="0.5" value="3">
+      </label>
+      <div class="interrupteurs" id="ligne-pluie" style="grid-template-columns:1fr" hidden>
+        <button id="pluie" aria-pressed="true" title="Une nouvelle forme tombe du haut tous les trois battements">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="14" cy="4" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="11" r="2"/><circle cx="7" cy="19" r="2"/><circle cx="16" cy="19" r="2"/></svg>Pluie de formes</button>
+      </div>
+      <p class="astuce" id="astuce"></p>
+    </div>
+  </section>
+
+  <script type="module" src="main.js"></script>
+  <script type="module" src="../../commun/experience.js"></script>
+</body>
+</html>
