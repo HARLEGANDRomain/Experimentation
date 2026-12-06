@@ -117,3 +117,27 @@ Les paramètres de comportement sont dans `PARAMS_DEFAUT` en haut de `simulation
 - `main.js` : poser (clic), lancer (glisser), sélectionner une forme posée (taille, rotation, « Toutes », supprimer), gomme, double-clic pour changer de forme, molette pour la taille, Maj + molette pour la rotation,
   peinture de cases en mode grille. Touches : 1 à 8 pour les outils, G pour la grille, Espace pour la pause, Suppr pour effacer la forme survolée.
 
+## Blob
+
+`experiences/blob/` : un blob (Physarum polycephalum) qui pousse, explore et tisse ses veines, sur le GPU (WebGL2 + textures flottantes).
+
+- `physarum.js` : modèle à agents de Jeff Jones. Jusqu'à 1 048 576 agents dans une texture RGBA32F 1024 × 1024 (position en px CSS, cap).
+  Chaque pas : capteurs gauche/devant/droite, virage vers le plus fort, avance, dépôt de piste (points additifs), puis diffusion 3 × 3 et évaporation.
+  La piste (canal R) sature au-delà du réglage Épaisseur des veines (une veine pleine attire moins), ce qui donne un réseau au lieu d'un seul cordon.
+  L'avoine émet dans un canal à part (G) qui attire sans s'afficher. Croissance : de nouveaux agents naissent sur la position d'un agent vivant au hasard.
+  Rétraction : près de la taille maximale, un agent qui ne sent presque rien se replace sur le reste de la masse (les branches mortes se retirent).
+  Territoire (texture RGBA16F : vivant, jeunesse, mucus) : le front jeune gagne les cellules voisines au hasard, par lobes (bruit qui dérive),
+  plus vite vers l'avoine, moins vite sur son propre mucus ; les trous sont comblés. Une cellule vieillie meurt si aucune veine ni avoine
+  ne la retient (durée de vie = réglage Rétraction). Les agents restent dans le territoire et font des allers-retours : à l'aller le front
+  jeune les attire, au retour le cœur ancien et l'avoine, ce qui creuse des veines entre le front et l'arrière. Le nombre d'agents suit
+  la surface vivante (moyenne lue par mipmap tous les 15 pas) × Densité des veines.
+  Couper : les agents dans le cercle rejoignent la masse, la piste y est effacée. Résolution de calcul : px CSS (Standard) ou px de l'écran (Fine).
+- `objets.js` : murs (pinceau, bloc, rond), avoine, sel, gomme, gardés comme une liste d'opérations (Annuler, redimensionnement).
+  Dessinés dans le milieu du calcul (R mur, G avoine, B sel) et dans deux masques à la résolution de l'écran (murs hachurés à liseré, sel grenu).
+  Odeur de l'avoine : Dijkstra à 16 voisins sur une grille de 4 px qui contourne les murs, odeur = (1 - distance / portée)², légèrement floutée.
+  Elle ne guide que les éclaireurs, là où il n'y a pas encore de piste. Générateur de labyrinthe (parcours en profondeur).
+- `situations.js` : Une spore, Labyrinthe (avoine à la sortie, accélération × 4), Villes (réseau entre des tas d'avoine), Obstacles (murs, ronds, sel).
+- `apercu.js` : la même simulation pour l'accueil, calculée à la résolution de l'écran dans un contexte WebGL partagé.
+- `main.js` : outils (touches 1 à 8), molette pour la taille du pinceau, Ctrl + Z, Espace pour la pause. Rendus Matière (gelée en relief), Veines (aplat), Agents (points).
+  Six couleurs et une au choix ; la couleur choisie est exacte au cœur des veines.
+

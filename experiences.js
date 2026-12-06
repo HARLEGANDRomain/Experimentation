@@ -71,4 +71,15 @@ export const experiences = [
     fiche: [["Formes", "Cercle, carré, triangle, anneau, barre, étoile"], ["Grille", "Aimant, marche, chute, jeu de la vie"], ["Rendu", "Champ de distance fusionné, WebGL2"]],
     vignette: "radial-gradient(circle at 72% 40%, rgba(255,201,74,.28) 0%, rgba(255,201,74,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
   },
+  {
+    slug: "blob",
+    titre: "Blob",
+    resume: "Sème une spore de blob et regarde-le s'étendre, explorer et tisser ses veines jusqu'aux flocons d'avoine, en contournant les murs et le sel que tu poses.",
+    date: "2026-12-06",
+    tags: ["physarum", "agents", "webgl"],
+    mots: ["physarum", "plasmode", "veines", "avoine", "exploration", "labyrinthe", "réseau", "spore"],
+    couleur: "#f7e641",
+    fiche: [["Outils", "Spore, mur, bloc, rond, avoine, sel, couper, gomme"], ["Situations", "Une spore, labyrinthe, villes, obstacles"], ["Rendu", "Jusqu'à 1 million d'agents sur le GPU"]],
+    vignette: "radial-gradient(circle at 72% 40%, rgba(247,230,65,.26) 0%, rgba(247,230,65,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
+  },
 ];

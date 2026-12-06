@@ -90,6 +90,18 @@ const GLYPHES = {
         <circle cx="236" cy="82" r="17"/><circle cx="268" cy="44" r="11"/><circle cx="112" cy="40" r="9"/>
       </g></svg>`;
   },
+  blob() {
+    // Un blob : une masse qui s'ouvre en éventail et des veines qui filent vers deux tas d'avoine
+    const veines = "M150 64C176 58 196 40 228 30M150 64C182 72 214 86 252 92M205 80C214 66 222 58 238 56M184 50C190 40 196 34 204 30";
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <defs><filter id="goo-blob" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="3"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"/></filter></defs>
+      <g fill="rgba(247,230,65,.95)" stroke="rgba(247,230,65,.95)" filter="url(#goo-blob)">
+        <path d="${veines}" fill="none" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="146" cy="64" r="20"/><circle cx="128" cy="52" r="12"/><circle cx="132" cy="80" r="11"/>
+        <circle cx="230" cy="30" r="9"/><circle cx="254" cy="92" r="10"/>
+      </g>
+      <g fill="#ece2c6"><ellipse cx="232" cy="28" rx="3.4" ry="2.2" transform="rotate(-20 232 28)"/><ellipse cx="256" cy="94" rx="3.4" ry="2.2" transform="rotate(25 256 94)"/></g></svg>`;
+  },
 };
 // ---------- Grille de cartes ----------
 // Les emplacements verrouillés gardent leur place dans la séquence, après les expériences.

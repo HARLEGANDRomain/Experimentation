@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Blob</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../commun/base.css">
+  <style>:root { --accent: #f7e641; } /* teinte de l'expérience, reprise par les boutons et les chiffres */</style>
+  <style>
+    [hidden] { display: none !important; }
+    html, body { height: 100%; overflow: hidden; }
+    body { background: #1b1d23; touch-action: none; user-select: none; -webkit-user-select: none; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #fond { z-index: 0; }
+    #objets { z-index: 1; pointer-events: none; }
+    #blob { z-index: 2; pointer-events: none; }
+    #scene { z-index: 3; cursor: crosshair; }
+    #scene.cache { cursor: none; }
+
+    .titre {
+      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 16px; z-index: 5;
+      display: flex; align-items: baseline; gap: 14px; pointer-events: none;
+    }
+    .titre a { pointer-events: auto; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .titre h1 { margin: 0; }
+
+    .panneau {
+      position: fixed; z-index: 5; right: 16px; top: max(16px, env(safe-area-inset-top));
+      width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+      padding: 14px 16px 16px; font-size: .9rem;
+    }
+    .panneau.replie { width: auto; }
+    .panneau.replie .corps { display: none; }
+    .entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .fps { font-variant-numeric: tabular-nums; color: var(--texte-doux); margin-left: auto; }
+    .bouton-icone { border: 1px solid var(--bord); width: 28px; height: 28px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+    .panneau.replie #replier svg { transform: rotate(180deg); }
+    .corps { margin-top: 12px; display: grid; gap: 14px; }
+    .ligne { display: grid; gap: 6px; }
+    .ligne-tete { display: flex; justify-content: space-between; color: var(--texte-doux); }
+    input[type=range] { width: 100%; }
+    .segments { display: grid; gap: 4px; padding: 3px; grid-template-columns: repeat(3, 1fr); }
+    .segments.deux { grid-template-columns: repeat(2, 1fr); }
+    .segments button { border: 0; background: none; cursor: pointer; color: var(--texte-doux); display: grid; justify-items: center; gap: 4px; }
+    .outils-grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .outils-grille button {
+      padding: 7px 0 6px; cursor: pointer; display: grid; justify-items: center; gap: 4px;
+      border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04); color: var(--texte);
+      font: 700 13px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .03em;
+      clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+    }
+    .outils-grille button:hover { background: rgba(255, 255, 255, .1); }
+    .outils-grille button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-encre); }
+    .outils-grille svg { width: 20px; height: 20px; }
+    .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .actions button { padding: 8px 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .presets button { padding: 8px 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .interrupteurs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .interrupteurs button { padding: 7px 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .sous { font: italic 800 15px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin: 4px 0 -4px; }
+    .nuancier { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .nuancier button, .nuancier .perso {
+      height: 30px; padding: 0; cursor: pointer; border: 1px solid rgba(255, 255, 255, .14);
+      clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+    }
+    .nuancier button[aria-pressed=true], .nuancier .perso.actif { outline: 2px solid var(--texte); outline-offset: -4px; }
+    .nuancier .perso { position: relative; display: grid; place-items: center; background: rgba(255, 255, 255, .06); color: var(--texte); }
+    .nuancier .perso input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+    .nuancier .perso svg { pointer-events: none; }
+    .astuce { margin: 0; line-height: 1.45; }
+    .erreur { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; text-align: center; padding: 24px; font: 600 18px/1.4 var(--police); color: var(--texte-doux); }
+
+    .etat {
+      position: fixed; z-index: 4; left: 16px; bottom: max(16px, env(safe-area-inset-bottom));
+      display: grid; gap: 7px; min-width: 230px; pointer-events: none;
+    }
+    .etat-nom { display: flex; align-items: baseline; gap: 10px; font: italic 900 34px/.9 var(--police-titre); text-transform: uppercase; text-shadow: 0 2px 16px rgba(0,0,0,.5); }
+    .etat-nom small { font: 600 14px/1 var(--police-titre); letter-spacing: .06em; color: var(--texte-doux); font-style: normal; }
+    .etat-barre { height: 4px; background: rgba(255, 255, 255, .14); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+    .etat-barre i { display: block; height: 100%; width: 0; background: var(--accent); }
+
+    @media (max-width: 600px) {
+      .panneau { top: calc(max(16px, env(safe-area-inset-top)) + 46px); max-height: calc(100vh - 80px); }
+      .etat-nom { font-size: 26px; }
+    }
+  </style>
+  <link rel="stylesheet" href="../../commun/experience.css">
+</head>
+<body>
+  <canvas id="fond"></canvas>
+  <canvas id="objets"></canvas>
+  <canvas id="blob"></canvas>
+  <canvas id="scene" aria-label="Un blob jaune qui s'étend, explore et relie les flocons d'avoine"></canvas>
+  <p class="erreur" id="erreur" hidden>Le blob a besoin de WebGL2 (avec les textures flottantes) pour pousser. Essaie un navigateur récent, ou active l'accélération matérielle.</p>
+
+  <header class="titre">
+    <a href="../../index.html"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7H2M6 3L2 7l4 4"/></svg>Expérimentations</a>
+    <h1 data-num="07">Blob</h1>
+  </header>
+
+  <div class="etat" aria-live="polite">
+    <div class="etat-nom"><span id="etat-nom">Blob</span><small id="etat-detail"></small></div>
+    <div class="etat-barre"><i id="etat-barre"></i></div>
+  </div>
+
+  <section class="panneau verre" id="panneau">
+    <div class="entete">
+      <strong>Réglages</strong>
+      <span class="fps" id="fps">0 i/s</span>
+      <button class="bouton-icone" id="replier" aria-label="Replier les réglages" aria-expanded="true">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l4-4 4 4"/></svg>
+      </button>
+    </div>
+    <div class="corps">
+      <div class="outils-grille" id="outils" aria-label="Outil">
+        <button data-outil="blob" aria-pressed="true" title="Semer une spore de blob (1)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4.5c2.2 0 2.6 2.4 4.4 3.1 1.9.8 3.9.3 3.9 2.6 0 2-2.3 2.3-2.6 4.3-.3 2.1 1 4.6-1.6 5.2-2 .4-2.6-1.6-4.3-1.6s-2.4 2-4.4 1.5c-2.4-.6-1.2-3.1-1.6-5-.4-2.1-2.6-2.4-2.6-4.4 0-2.3 2.1-1.8 4-2.6 1.8-.7 2.3-3.1 4.8-3.1z"/></svg>Blob</button>
+        <button data-outil="mur" aria-pressed="false" title="Dessiner un mur au pinceau (2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M4 17c3-6 6 2 9-4s5-5 7-6"/></svg>Mur</button>
+        <button data-outil="rect" aria-pressed="false" title="Poser un mur rectangulaire : glisser (3)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="7" width="16" height="10"/></svg>Bloc</button>
+        <button data-outil="cercle" aria-pressed="false" title="Poser un mur rond : glisser depuis le centre (4)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg>Rond</button>
+        <button data-outil="avoine" aria-pressed="false" title="Poser des flocons d'avoine : clic ou glisser (5)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="9" cy="10" rx="4.5" ry="3" transform="rotate(-25 9 10)"/><ellipse cx="15.5" cy="13" rx="4.5" ry="3" transform="rotate(30 15.5 13)"/><ellipse cx="10.5" cy="16.5" rx="3.8" ry="2.5" transform="rotate(5 10.5 16.5)"/></svg>Avoine</button>
+        <button data-outil="sel" aria-pressed="false" title="Répandre du sel, que le blob fuit (6)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="6" width="3" height="3" transform="rotate(15 6.5 7.5)"/><rect x="12" y="4" width="2.6" height="2.6"/><rect x="16" y="9" width="3.2" height="3.2" transform="rotate(-20 17.6 10.6)"/><rect x="8" y="12" width="3.4" height="3.4" transform="rotate(30 9.7 13.7)"/><rect x="13" y="15" width="2.8" height="2.8"/><rect x="5" y="17" width="2.4" height="2.4"/><rect x="17" y="17" width="2.4" height="2.4" transform="rotate(10 18.2 18.2)"/></svg>Sel</button>
+        <button data-outil="couper" aria-pressed="false" title="Couper le blob (7)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="17.5" r="2.8"/><circle cx="17.5" cy="17.5" r="2.8"/><path d="M8.6 15.6L19 4M15.4 15.6L5 4"/></svg>Couper</button>
+        <button data-outil="gomme" aria-pressed="false" title="Effacer murs, avoine et sel (8)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 19.5L3.8 14.8a1.6 1.6 0 0 1 0-2.3l8.7-8.7a1.6 1.6 0 0 1 2.3 0l4.7 4.7a1.6 1.6 0 0 1 0 2.3l-8.6 8.7z"/><path d="M8 9l7 7M8.5 19.5H20"/></svg>Gomme</button>
+      </div>
+      <label class="ligne">
+        <span class="ligne-tete">Taille du pinceau <output id="pinceau-val">14 px</output></span>
+        <input type="range" id="pinceau" min="3" max="80" step="1" value="14">
+      </label>
+
+      <div class="actions">
+        <button id="pause" aria-pressed="false"><svg id="pause-icone" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span id="pause-texte">Pause</span></button>
+        <button id="annuler" title="Annuler le dernier objet posé (Ctrl + Z)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+        <button id="vider" title="Retire le blob et tous les objets"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/></svg>Vider</button>
+      </div>
+
+      <p class="sous">Situations</p>
+      <div class="presets" id="situations">
+        <button data-v="spore"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><circle cx="4.5" cy="7" r="1.6" opacity=".6"/><circle cx="19.5" cy="8" r="1.6" opacity=".6"/><circle cx="6" cy="19" r="1.6" opacity=".6"/><circle cx="18.5" cy="18" r="1.6" opacity=".6"/></svg>Une spore</button>
+        <button data-v="labyrinthe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h12M9 15h12M9 9v6M15 3v3"/></svg>Labyrinthe</button>
+        <button data-v="villes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 12L5 5M12 12l7-6M12 12l-6 7M12 12l8 6M5 5l14 1" opacity=".6"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><circle cx="5" cy="5" r="1.8" fill="currentColor"/><circle cx="19" cy="6" r="1.8" fill="currentColor"/><circle cx="6" cy="19" r="1.8" fill="currentColor"/><circle cx="20" cy="18" r="1.8" fill="currentColor"/></svg>Villes</button>
+        <button data-v="obstacles"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="2" width="3" height="9"/><rect x="7" y="15" width="3" height="7"/><rect x="14" y="2" width="3" height="5"/><rect x="14" y="11" width="3" height="11"/></svg>Obstacles</button>
+      </div>
+
+      <p class="sous">Croissance</p>
+      <label class="ligne">
+        <span class="ligne-tete">Vitesse d'expansion <output id="croissance-val">0,35</output></span>
+        <input type="range" id="croissance" min="0" max="1.5" step="0.05" value="0.35">
+      </label>
+      <label class="ligne" title="Plus il est haut, plus vite les zones sans veine meurent et ne laissent que le réseau">
+        <span class="ligne-tete">Rétraction <output id="retraction-val">0,3</output></span>
+        <input type="range" id="retraction" min="0" max="1" step="0.05" value="0.3">
+      </label>
+      <label class="ligne" title="Combien de temps le mucus laissé derrière lui ralentit son retour au même endroit">
+        <span class="ligne-tete">Mémoire du mucus <output id="memoire-val">40 s</output></span>
+        <input type="range" id="memoire" min="2" max="120" step="1" value="40">
+      </label>
+      <label class="ligne" title="Part des parcelles attirées par le front qui avance">
+        <span class="ligne-tete">Élan vers le front <output id="front-val">1</output></span>
+        <input type="range" id="front" min="0" max="2.5" step="0.05" value="1">
+      </label>
+      <label class="ligne">
+        <span class="ligne-tete">Densité des veines <output id="densite-val">0,13</output></span>
+        <input type="range" id="densite" min="0.04" max="0.35" step="0.01" value="0.13">
+      </label>
+      <label class="ligne">
+        <span class="ligne-tete">Taille maximale <output id="population-val">250 k</output></span>
+        <input type="range" id="population" min="20000" max="1000000" step="10000" value="250000">
+      </label>
+
+      <p class="sous">Comportement</p>
+      <div class="ligne">
+        <span class="ligne-tete">Tempérament</span>
+        <div class="segments" id="temperaments">
+          <button data-v="eventail" aria-pressed="false" title="Front en éventail qui avance vite">Éventail</button>
+          <button data-v="equilibre" aria-pressed="true" title="Réseau de veines équilibré">Équilibre</button>
+          <button data-v="dentelle" aria-pressed="false" title="Réseau fin et serré">Dentelle</button>
+        </div>
+      </div>
+      <label class="ligne">
+        <span class="ligne-tete">Angle des capteurs <output id="angleCapteurs-val">30°</output></span>
+        <input type="range" id="angleCapteurs" min="5" max="90" step="1" value="30">
+      </label>
+      <label class="ligne">
+        <span class="ligne-tete">Portée des capteurs <output id="distanceCapteurs-val">10 px</output></span>
+        <input type="range" id="distanceCapteurs" min="2" max="40" step="0.5" value="10">
+      </label>
+      <label class="ligne">
+        <span class="ligne-tete">Virage <output id="virage-val">32°</output></span>
+        <input type="range" id="virage" min="2" max="90" step="1" value="32">
+      </label>
+      <label class="ligne">
+        <span class="ligne-tete">Vitesse <output id="vitesse-val">1,1</output></span>
+        <input type="range" id="vitesse" min="0.2" max="3" step="0.05" value="1.1">
+      </label>
+      <label class="ligne">
+        <span class="ligne-tete">Épaisseur des veines <output id="saturation-val">0,5</output></span>
+        <input type="range" id="saturation" min="0.15" max="3" step="0.05" value="0.5">
+      </label>
+      <label class="ligne">
+        <span class="ligne-tete">Évaporation <output id="evaporation-val">0,12</output></span>
+        <input type="range" id="evaporation" min="0.02" max="0.4" step="0.01" value="0.12">
+      </label>
+
+      <p class="sous">Avoine et sel</p>
+      <label class="ligne">
+        <span class="ligne-tete">Attirance de l'avoine <output id="attirance-val">2,8</output></span>
+        <input type="range" id="attirance" min="0" max="5" step="0.1" value="2.8">
+      </label>
+      <label class="ligne">
+        <span class="ligne-tete">Portée de l'odeur <output id="portee-val">420 px</output></span>
+        <input type="range" id="portee" min="60" max="3000" step="20" value="420">
+      </label>
+      <label class="ligne">
+        <span class="ligne-tete">Peur du sel <output id="sel-val">1</output></span>
+        <input type="range" id="sel" min="0" max="3" step="0.1" value="1">
+      </label>
+
+      <p class="sous">Rendu</p>
+      <div class="ligne">
+        <div class="segments" id="modes">
+          <button data-v="matiere" aria-pressed="false" title="Gelée en relief">Matière</button>
+          <button data-v="veines" aria-pressed="true" title="Aplat net des veines">Veines</button>
+          <button data-v="agents" aria-pressed="false" title="Chaque parcelle de blob en point">Agents</button>
+        </div>
+      </div>
+      <div class="ligne">
+        <span class="ligne-tete">Couleur <output id="couleur-nom">Soufre</output></span>
+        <div class="nuancier" id="nuancier">
+          <label class="perso" title="Couleur au choix" aria-label="Couleur au choix">
+            <input type="color" id="couleur-perso" value="#f7e641">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5M17 2.5a2.1 2.1 0 0 1 3 3L9 16.5 4 20l3.5-5z"/></svg>
+          </label>
+        </div>
+      </div>
+      <label class="ligne">
+        <span class="ligne-tete">Éclat <output id="eclat-val">1</output></span>
+        <input type="range" id="eclat" min="0.3" max="3" step="0.05" value="1">
+      </label>
+      <label class="ligne">
+        <span class="ligne-tete">Accélération <output id="acceleration-val">× 2</output></span>
+        <input type="range" id="acceleration" min="1" max="6" step="1" value="2">
+      </label>
+      <div class="ligne">
+        <span class="ligne-tete">Finesse du calcul</span>
+        <div class="segments deux" id="finesses">
+          <button data-v="1" aria-pressed="false" title="Un point de calcul par pixel CSS, plus léger">Standard</button>
+          <button data-v="ecran" aria-pressed="false" title="Un point de calcul par pixel de l'écran, veines plus fines">Fine</button>
+        </div>
+      </div>
+      <div class="interrupteurs" style="grid-template-columns:1fr">
+        <button id="odeur" aria-pressed="false" title="Montre l'odeur de l'avoine en lignes de niveau : elle contourne les murs">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="5.5" opacity=".75"/><circle cx="12" cy="12" r="9" opacity=".45"/></svg>Montrer l'odeur</button>
+      </div>
+      <p class="astuce" id="astuce"></p>
+    </div>
+  </section>
+
+  <script type="module" src="main.js"></script>
+  <script type="module" src="../../commun/experience.js"></script>
+</body>
+</html>

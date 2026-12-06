@@ -14,6 +14,7 @@ import { dessinerFond } from "../commun/fond.js";
 import { creerApercuAscii } from "../experiences/ascii/apercu.js";
 import { creerApercuMorphing } from "../experiences/morphing/apercu.js";
 import { creerApercuMetaballs } from "../experiences/metaballs/apercu.js";
+import { creerApercuBlob } from "../experiences/blob/apercu.js";
 
 export function creerApercu(slug, canvas) {
   if (slug === "murmuration") return apercuMurmuration(canvas);
@@ -22,6 +23,7 @@ export function creerApercu(slug, canvas) {
   if (slug === "ascii") return creerApercuAscii(canvas);
   if (slug === "morphing") return creerApercuMorphing(canvas);
   if (slug === "metaballs") return creerApercuMetaballs(canvas);
+  if (slug === "blob") return creerApercuBlob(canvas);
   return null;
 }
 
