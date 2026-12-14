@@ -1,0 +1,38 @@
+# Publie le site sur GitHub Pages à chaque push sur main.
+# Site statique sans build : tout le dépôt est envoyé tel quel.
+name: Publier sur GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # Permet aussi de relancer à la main depuis l'onglet Actions
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Une seule publication à la fois ; on n'interrompt pas celle en cours.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Préparer Pages
+        uses: actions/configure-pages@v5
+      - name: Empaqueter le site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - name: Publier
+        id: deployment
+        uses: actions/deploy-pages@v5
