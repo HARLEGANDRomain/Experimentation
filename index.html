@@ -20,7 +20,8 @@
       overflow: hidden; --sel: var(--accent);
       /* Géométrie de la grille : la pente des tuiles donne aussi l'axe de défilement. */
       --pente: 16; --tuile-l: clamp(150px, 12vw, 210px); --tuile-h: calc(var(--tuile-l) * .5);
-      --ecart-x: 18px; --ecart-y: 16px; --marge-g: 22px; --marge-h: 26px; --onglet: 52px;
+      --ecart-x: 18px; --ecart-y: 16px; --marge-g: 22px; --onglet: 52px;
+      --marge-h: 26px;
       /* Trois colonnes entières + le bord penché (moitié de la hauteur × tan 16°) + l'onglet vertical. */
       --barre: calc(var(--tuile-l) * 3 + var(--ecart-x) * 2 + 14.4vh + var(--tuile-h) * .3 + var(--marge-g) + var(--onglet) + 24px);
     }
@@ -116,19 +117,61 @@
       clip-path: polygon(0 0, 100% 0, 100% 100%, var(--biais) 100%);
     }
     .grille.glisse .tuile { cursor: grabbing; }
-    /* Onglet « Sélection » : vertical, collé en haut à droite, sur sa propre couleur. */
+    .tuile.sortante { pointer-events: none; }
+    /* Onglet « Sélection » : vertical, collé en haut à droite, sur sa propre couleur.
+       Il porte aussi les filtres par type, empilés sous le titre : un onglet d'icône par type. */
     .grille-tete {
       position: absolute; z-index: 2; top: 0; right: 0; width: var(--onglet); pointer-events: none;
-      padding: max(22px, env(safe-area-inset-top)) 0 26px;
-      background: var(--sel); color: var(--accent-encre);
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 22px));
-      display: flex; justify-content: center; transition: background .4s;
+      padding: max(22px, env(safe-area-inset-top)) 0 30px; color: var(--accent-encre); isolation: isolate;
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+    }
+    .grille-tete::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; background: var(--sel);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 22px)); transition: background .4s;
     }
     .grille-tete h2 {
       margin: 0; writing-mode: vertical-rl; display: flex; align-items: center; gap: 14px;
       font: italic 900 30px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .02em;
     }
     .grille-tete h2 small { font: 800 16px/1 var(--police-titre); opacity: .7; }
+
+    /* ---------- Filtres par type ---------- */
+    .filtres {
+      position: relative; display: flex; flex-direction: column; gap: 2px; pointer-events: auto;
+      padding-top: 12px; border-top: 2px solid color-mix(in srgb, var(--accent-encre) 30%, transparent);
+    }
+    .filtres[hidden] { display: none; }
+    .filtre {
+      position: relative; z-index: 1; width: 42px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer;
+      display: grid; grid-template-rows: 22px auto; place-items: center; align-content: center; gap: 2px;
+      color: var(--accent-encre); transition: color .3s ease;
+    }
+    .filtre svg { transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
+    .filtre > small { font: 800 11px/1 var(--police-titre); letter-spacing: .04em; opacity: .7; }
+    .filtre:hover svg { transform: rotate(-10deg) scale(1.14); }
+    .filtre:active svg { transform: scale(.84); }
+    .filtre[aria-pressed="true"] { color: var(--sel); }
+    .filtre[aria-pressed="true"] > small { opacity: 1; }
+    .filtre:focus-visible { outline: 2px solid var(--accent-encre); outline-offset: -2px; }
+    /* Témoin du filtre actif : un bloc sombre qui glisse d'un onglet à l'autre, avec un léger rebond. */
+    .temoin {
+      position: absolute; left: -5px; right: -5px; top: 0; height: 48px; pointer-events: none;
+      background: var(--accent-encre);
+      clip-path: polygon(0 6px, 100% 0, 100% calc(100% - 6px), 0 100%);
+      transition: transform .5s cubic-bezier(.3,1.35,.5,1);
+    }
+    .temoin.instant { transition: none; }
+    /* Nom du filtre : un fanion qui sort à gauche de l'onglet au survol, au focus et au changement de filtre. */
+    .filtre .nom {
+      position: absolute; right: calc(100% + 14px); top: 50%; pointer-events: none; white-space: nowrap;
+      padding: 9px 16px 9px 18px; background: rgba(8,8,11,.96); color: var(--texte); border-right: 3px solid var(--sel);
+      font: italic 800 17px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .03em;
+      clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+      opacity: 0; transform: translate(12px, -50%); transition: opacity .18s ease, transform .25s cubic-bezier(.3,1.4,.5,1);
+    }
+    .filtre .nom small { margin-left: 8px; color: var(--sel); font: 800 13px/1 var(--police-titre); }
+    .filtre:hover .nom, .filtre:focus-visible .nom, .filtre.annonce .nom { opacity: 1; transform: translate(0, -50%); }
+    @media (prefers-reduced-motion: reduce) { .temoin { transition: none; } }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .grille-vide { position: absolute; inset: 40% 30px auto var(--biais); color: var(--texte-doux); font: italic 700 22px/1.2 var(--police-titre); text-transform: uppercase; text-align: center; }
 
@@ -161,6 +204,7 @@
     .tuile.verrou .texte b { color: rgba(255,255,255,.45); font-size: 17px; text-shadow: none; }
     .tuile.verrou .texte small { color: rgba(255,255,255,.3); }
     .tuile.verrou .no { -webkit-text-stroke-color: rgba(255,255,255,.18); }
+    .tuile.verrou .no svg { display: block; margin-top: 2px; color: rgba(255,255,255,.26); }
     .tuile.verrou:hover .forme { border-color: rgba(255,255,255,.22); }
     .tuile.jonction { cursor: default; }
     .tuile.jonction .forme { filter: none; background: transparent; border: 2px dashed rgba(255,255,255,.12); display: grid; place-items: center; }
@@ -197,6 +241,9 @@
       body { --onglet: 42px; --marge-g: 14px; }
       .grille-tete { padding-top: 16px; }
       .grille-tete h2 { font-size: 24px; }
+      .grille-tete { gap: 12px; }
+      .filtre { width: 36px; height: 42px; }
+      .temoin { height: 42px; }
       .tuile .texte { left: 11px; bottom: 8px; }
       .tuile .texte b { font-size: 16px; }
       .tuile .texte small { font-size: 9.5px; letter-spacing: .08em; }
@@ -237,8 +284,10 @@
     <div class="fond"></div>
     <div class="lisere"></div>
     <div class="piste" id="piste" role="listbox" aria-labelledby="grille-titre" aria-describedby="grille-aide"></div>
+    <p class="sr" id="filtres-etat" aria-live="polite"></p>
     <header class="grille-tete">
       <h2 id="grille-titre">Sélection <small id="compteur">01 / 01</small></h2>
+      <div class="filtres" id="filtres" role="group" aria-label="Filtrer par type de projet"><span class="temoin" aria-hidden="true"></span></div>
       <p id="grille-aide" class="sr">Molette ou glisser pour parcourir. Flèches haut et bas au clavier, Entrée pour lancer.</p>
     </header>
   </section>

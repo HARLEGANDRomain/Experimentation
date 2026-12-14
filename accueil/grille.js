@@ -9,15 +9,26 @@
 // Accessibilité : une seule tuile focalisable par entrée (les autres occurrences sont des copies
 // décoratives cachées aux lecteurs d'écran), focus itinérant (un seul arrêt de tabulation pour
 // toute la grille), flèches haut et bas pour passer d'une entrée à la suivante.
+//
+// Entrées : { id, dispo, label, html }. Les rappels (ouvrir, choisir, survol, repos) reçoivent l'id.
+// remplacer() change la liste (filtres) : les cartes qui restent glissent de leur ancienne place
+// à la nouvelle, les sortantes s'effacent, les entrantes arrivent en cascade. Ces animations
+// avancent dans pas(dt), donc au pas fixe de la boucle de l'accueil.
 
 const mod = (a, n) => ((a % n) + n) % n;
 
-export function creerGrille({ zone, piste, entrees, contenu, ouvrir, choisir, survol, repos }) {
-  const N = entrees.length;
+export function creerGrille({ zone, piste, entrees: depart, jonction, ouvrir: surOuvrir, choisir: surChoisir, survol: surSurvol, repos: surRepos }) {
+  let entrees = [], N = 0, P = 0, tuiles = [];
+  // Les rappels extérieurs parlent en id d'entrée, la grille en indice dans la liste courante.
+  const id = (k) => (k == null ? null : entrees[k]?.id ?? null);
+  const ouvrir = (k) => surOuvrir(id(k));
+  const choisir = (k) => surChoisir(id(k));
+  const survol = (k, el) => surSurvol(id(k), el);
+  const repos = (k) => surRepos(id(k));
+  const contenu = (k) => (k == null ? jonction : entrees[k].html);
   // Un tour de grille occupe des rangées complètes : la carte 01 commence toujours dans la colonne
   // de gauche. S'il manque des cartes pour finir la dernière rangée, l'emplacement restant est
   // une case décorative (ni focalisable, ni annoncée), qui marque la jonction du tour.
-  const P = Math.ceil(N / 3) * 3;
   const entree = (n) => { const j = mod(n, P); return j < N ? j : null; };
   const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
   const g = { l: 1, h: 1, ex: 0, ey: 0, X: 0, len: 1, ux: 0, uy: 1, zw: 0, zh: 0, cx: 0, cy: 0 };
@@ -26,14 +37,18 @@ export function creerGrille({ zone, piste, entrees, contenu, ouvrir, choisir, su
   let cible = null;     // position visée (molette lissée, clavier)
   let focusN = null;    // occurrence qui porte le focus clavier
   let focusK = null;
-  let choisi = -1;
+  let choisi = null;     // id de l'entrée choisie
   let sale = true;
+  const animes = new Map(); // élément -> animation de filtrage en cours
 
   // ---------- Tuiles focalisables : une par entrée ----------
-  const tuiles = entrees.map((e, k) => {
+  function monter(liste) {
+  entrees = liste; N = liste.length; P = Math.ceil(N / 3) * 3;
+  tuiles = entrees.map((e, k) => {
     const t = document.createElement("div");
     t.className = "tuile" + (e.dispo ? "" : " verrou");
     t.dataset.k = k;
+    t.dataset.cle = String(e.id);
     t.setAttribute("role", "option");
     t.setAttribute("aria-label", e.label);
     t.setAttribute("aria-selected", "false");
@@ -44,6 +59,8 @@ export function creerGrille({ zone, piste, entrees, contenu, ouvrir, choisir, su
     return t;
   });
   if (tuiles.length) tuiles[0].tabIndex = 0;
+  }
+  monter(depart);
 
   // ---------- Copies décoratives des autres occurrences ----------
   const copies = new Map();  // n -> élément
@@ -57,7 +74,7 @@ export function creerGrille({ zone, piste, entrees, contenu, ouvrir, choisir, su
       piste.append(c);
       copies.set(n, c);
     }
-    const cle = k == null ? "vide" : String(k);
+    const cle = k == null ? "vide" : String(entrees[k].id);
     if (c.dataset.cle !== cle) {
       c.dataset.cle = cle;
       if (k == null) delete c.dataset.k; else c.dataset.k = k;
@@ -129,13 +146,15 @@ export function creerGrille({ zone, piste, entrees, contenu, ouvrir, choisir, su
       vues.add(n);
     }
     for (const [n, c] of copies) {
-      if (!vues.has(n)) { copies.delete(n); c.remove(); reserve.push(c); }
+      if (!vues.has(n)) { copies.delete(n); finirAnim(c); c.remove(); reserve.push(c); }
     }
   }
   function place(el, n) {
     const p = N === 1 ? { x: g.cx - g.l / 2, y: g.cy - g.h / 2 } : position(n);
     el.style.transform = `translate3d(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px, 0)`;
-    el.classList.toggle("choisie", entree(n) === choisi);
+    el._x = p.x; el._y = p.y;
+    const k = entree(n);
+    el.classList.toggle("choisie", k != null && entrees[k].id === choisi);
   }
 
   // ---------- Mouvement ----------
@@ -160,6 +179,7 @@ export function creerGrille({ zone, piste, entrees, contenu, ouvrir, choisir, su
   }
 
   function pas(dt) {
+    if (animes.size) avancerAnims(dt);
     if (cible != null) {
       const d = cible - s;
       if (Math.abs(d) < 0.5) { s = cible; cible = null; signalerRepos(60); } else s += d * 0.14;
@@ -299,10 +319,119 @@ export function creerGrille({ zone, piste, entrees, contenu, ouvrir, choisir, su
   });
   window.addEventListener("keydown", () => { parPointeur = false; }, true);
 
+  // ---------- Filtrage animé ----------
+  // Position affichée d'un élément, animation en cours comprise.
+  function ecran(el) {
+    const a = animes.get(el);
+    return { x: (el._x ?? 0) + (a ? a.ox : 0), y: (el._y ?? 0) + (a ? a.oy : 0) };
+  }
+  const dansZone = (p) => p.y > -g.h && p.y < g.zh && p.x > -g.l * 1.5 && p.x < g.zw;
+  function finirAnim(el) {
+    if (!animes.delete(el)) return;
+    el.style.translate = el.style.scale = el.style.opacity = "";
+  }
+  const sortie = (t) => 1 - (1 - t) ** 3;
+  // Léger dépassement à l'arrivée, comme un ressort bien amorti.
+  const ressort = (t) => { const c = 1.25; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
+  function avancerAnims(dt) {
+    for (const [el, a] of animes) {
+      a.t += dt;
+      const p = Math.max(0, Math.min(1, a.t / a.dur));
+      let ox = 0, oy = 0, sc = 1, op = 1;
+      if (a.type === "glisse") {
+        const e = ressort(p); ox = a.dx * (1 - e); oy = a.dy * (1 - e);
+      } else if (a.type === "entre") {
+        const e = ressort(p); ox = a.dx * (1 - e); oy = a.dy * (1 - e);
+        sc = 0.72 + 0.28 * e; op = Math.min(1, p * 2.2);
+      } else { // sort
+        const e = p * p; ox = -a.dx * e; oy = -a.dy * e; sc = 1 - 0.22 * e; op = 1 - sortie(p);
+      }
+      a.ox = ox; a.oy = oy;
+      el.style.translate = `${ox.toFixed(2)}px ${oy.toFixed(2)}px`;
+      el.style.scale = sc.toFixed(4);
+      el.style.opacity = op.toFixed(3);
+      if (p >= 1) {
+        if (a.type === "sort") { animes.delete(el); el.remove(); }
+        else finirAnim(el);
+      }
+    }
+  }
+
+  function remplacer(liste, { anime = true } = {}) {
+    // 1. Ce qui est à l'écran avant le changement.
+    const avant = [];
+    for (const el of [...tuiles, ...copies.values()]) {
+      const p = ecran(el), cle = el.dataset.cle;
+      // La case de jonction n'a pas d'équivalent : elle s'efface comme une carte qui sort.
+      if (dansZone(p)) avant.push({ el, cle, x: p.x, y: p.y, pris: false });
+      else { finirAnim(el); el.remove(); }
+    }
+    // Cartes encore en train de sortir d'un filtrage précédent : retirées tout de suite.
+    for (const el of [...animes.keys()]) if (!avant.some((o) => o.el === el)) { animes.delete(el); el.remove(); }
+    const anciens = avant;
+    copies.clear(); reserve.length = 0;
+    survol(null);
+    tir = null; zone.classList.remove("glisse");
+    focusN = null; focusK = null;
+
+    // 2. Nouvelle liste, posée depuis le début (carte la plus ancienne en haut à gauche).
+    monter(liste);
+    const k = entrees.findIndex((e) => e.id === choisi);
+    tuiles.forEach((t, j) => t.setAttribute("aria-selected", String(j === k)));
+    mesurer();
+    api.debut();
+    sale = true; dessiner();
+
+    if (!anime || reduit.matches) {
+      for (const o of anciens) { finirAnim(o.el); o.el.remove(); }
+      return;
+    }
+
+    // 3. Appariement : chaque carte qui reste part de la place de son ancienne occurrence la plus proche.
+    const apres = [...tuiles, ...copies.values()]
+      .map((el) => ({ el, cle: el.dataset.cle, ...ecran(el) }))
+      .filter((o) => dansZone(o))
+      .sort((a, b) => a.y - b.y || a.x - b.x);
+    const entrants = [];
+    let rangG = 0;
+    for (const o of apres) {
+      let best = null, d = Infinity;
+      for (const a of anciens) {
+        if (a.pris || a.cle !== o.cle) continue;
+        const dd = Math.hypot(a.x - o.x, a.y - o.y);
+        if (dd < d) { d = dd; best = a; }
+      }
+      finirAnim(o.el);
+      if (best) {
+        best.pris = true;
+        animes.set(o.el, { type: "glisse", dx: best.x - o.x, dy: best.y - o.y, t: -0.04 - 0.012 * rangG++, dur: 0.62, ox: best.x - o.x, oy: best.y - o.y });
+      } else entrants.push(o);
+    }
+    // Les anciennes cartes appariées laissent la place à leur remplaçante ; les autres s'effacent.
+    const sortants = anciens.filter((a) => !a.pris).sort((a, b) => a.y - b.y || a.x - b.x);
+    const pasS = Math.min(0.018, 0.16 / Math.max(1, sortants.length));
+    sortants.forEach((a, r) => {
+      const el = a.el;
+      el.classList.add("sortante");
+      el.removeAttribute("role"); el.setAttribute("aria-hidden", "true"); el.tabIndex = -1;
+      finirAnim(el);
+      animes.set(el, { type: "sort", dx: 24 * g.ux, dy: 24 * g.uy, t: -r * pasS, dur: 0.26, ox: 0, oy: 0 });
+    });
+    for (const a of anciens) if (a.pris) { finirAnim(a.el); a.el.remove(); }
+    // Les nouvelles arrivent en cascade, en remontant le long de l'axe de la grille.
+    const pasE = Math.min(0.035, 0.36 / Math.max(1, entrants.length));
+    const recul = 46;
+    entrants.forEach((o, r) => {
+      animes.set(o.el, { type: "entre", dx: recul * g.ux, dy: recul * g.uy, t: -(sortants.length ? 0.14 : 0.02) - r * pasE, dur: 0.5, ox: recul * g.ux, oy: recul * g.uy });
+    });
+    // Pose immédiate de l'état de départ, pour qu'aucune carte n'apparaisse un instant à sa place finale.
+    avancerAnims(0);
+  }
+
   new ResizeObserver(() => mesurer()).observe(zone);
   mesurer();
 
-  return {
+  const api = {
     pas, dessiner,
     // Position mémorisée en « indice au centre » : indépendante de la taille de l'écran.
     position: () => indiceCentre(),
@@ -312,14 +441,18 @@ export function creerGrille({ zone, piste, entrees, contenu, ouvrir, choisir, su
       const m = parseFloat(getComputedStyle(zone).getPropertyValue("--marge-h")) || 24;
       s = (g.cy - g.h / 2 - m) / g.uy; arreter(); sale = true;
     },
-    occurrence: (k) => (focusK === k && focusN != null ? focusN : procheCentre(k)),
-    marquer(k) {
-      choisi = k;
+    marquer(i) {
+      choisi = i;
+      const k = entrees.findIndex((e) => e.id === i);
       tuiles.forEach((t, j) => t.setAttribute("aria-selected", String(j === k)));
-      if (focusK == null) tuiles.forEach((t, j) => (t.tabIndex = j === k ? 0 : -1));
+      if (focusK == null && k >= 0) tuiles.forEach((t, j) => (t.tabIndex = j === k ? 0 : -1));
       sale = true;
     },
-    focaliserEntree(k) {
+    contient: (i) => entrees.some((e) => e.id === i),
+    remplacer,
+    focaliserEntree(i) {
+      const k = entrees.findIndex((e) => e.id === i);
+      if (k < 0) return;
       focusN = procheCentre(k); focusK = k;
       tuiles.forEach((t, j) => (t.tabIndex = j === k ? 0 : -1));
       sale = true; dessiner();
@@ -327,4 +460,5 @@ export function creerGrille({ zone, piste, entrees, contenu, ouvrir, choisir, su
     },
     relacher() { tir = null; zone.classList.remove("glisse"); arreter(); },
   };
+  return api;
 }

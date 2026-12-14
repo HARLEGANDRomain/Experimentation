@@ -30,7 +30,9 @@ experiences/<slug>/     Une expérimentation = un dossier avec son index.html
 
 1. Créer `experiences/<slug>/index.html` (lier `../../commun/base.css` et mettre un lien retour vers `../../index.html`).
 2. Lier aussi `../../commun/experience.css` après le style de la page, et `../../commun/experience.js`.
-3. Ajouter une entrée dans `experiences.js` (slug, titre, résumé, date, tags, couleur, fiche, dégradé de vignette).
+3. Ajouter une entrée dans `experiences.js` (slug, titre, résumé, date, tags, couleur, fiche, dégradé de vignette, type).
+   `type` est une clé de `types` (en haut d'`experiences.js`) ou une liste de clés : il sert aux filtres de l'accueil.
+   Nouveau type (ex. jeu) : ajouter une entrée dans `types` (nom + icône SVG 20×20 en currentColor). Chaque type devient un onglet de filtre (sous « Sélection »), même sans projet : ses 20 emplacements sont alors des places verrouillées à son icône.
 4. Facultatif : un aperçu animé dans `accueil/apercus.js` et une vignette dessinée dans `GLYPHES` de `accueil/accueil.js`.
 
 Toutes les boucles d'animation tournent à 60 Hz maximum, avec un pas de simulation fixe de 1/60 s.

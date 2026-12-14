@@ -1,4 +1,4 @@
-import { experiences } from "../experiences.js";
+import { experiences, types } from "../experiences.js";
 import { creerApercu } from "./apercus.js";
 import { creerGrille } from "./grille.js";
 
@@ -143,45 +143,138 @@ const CADENAS = `<svg width="15" height="17" viewBox="0 0 22 24" fill="none" str
 // Pour l'instant, la grille compte 20 emplacements : les expériences, puis des emplacements verrouillés.
 const TOTAL = 20;
 const nbVerrous = liste.length ? Math.max(0, TOTAL - liste.length) : 0;
-const entrees = [
-  ...liste.map((e, i) => ({ dispo: true, label: `${num(i)}, ${e.titre}` })),
-  ...Array.from({ length: nbVerrous }, (_, j) => ({ dispo: false, label: `${num(liste.length + j)}, emplacement verrouillé, bientôt disponible` })),
+// Chaque entrée garde son numéro global (id) : la carte 08 reste « 08 » quel que soit le filtre.
+const toutes = [
+  ...liste.map((e, i) => ({ id: i, dispo: true, label: `${num(i)}, ${e.titre}` })),
+  ...Array.from({ length: nbVerrous }, (_, j) => ({ id: liste.length + j, dispo: false, label: `${num(liste.length + j)}, emplacement verrouillé, bientôt disponible` })),
 ];
 const echapper = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const contenus = entrees.map((en, k) => {
+toutes.forEach((en) => (en.html = contenuCarte(en, en.id)));
+function contenuCarte(en, k) {
   if (!en.dispo) return `<div class="forme"><span class="no">${num(k)}</span><div class="texte"><b>${CADENAS}Verrouillé</b><small>Bientôt</small></div></div>`;
   const e = liste[k];
   return `<div class="forme" style="--c:${e.couleur || "var(--accent)"}"><div class="vign" style="background:${e.vignette}">${GLYPHES[e.slug] ? GLYPHES[e.slug]() : ""}</div><div class="degrade"></div>
     <span class="no">${num(k)}</span><div class="texte"><b>${echapper(e.titre)}</b><small>${echapper(e.tags.slice(0, 2).join(" / "))}</small></div></div>`;
-});
+}
+
+// ---------- Filtres par type ----------
+// Types d'une expérience : une clé ou une liste de clés (champ `type` d'experiences.js).
+const typesDe = (e) => [].concat(e.type || []);
+// Chaque type du registre devient un filtre, dans l'ordre du registre, même sans projet pour l'instant.
+const filtres = [
+  { cle: "tout", nom: "Tout", icone: `<path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z"/>`, nb: liste.length },
+  ...Object.entries(types).map(([cle, t]) => ({ cle, nom: t.nom, icone: t.icone, nb: liste.filter((e) => typesDe(e).includes(cle)).length })),
+];
+const svgIcone = (icone, t) => `<svg width="${t}" height="${t}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icone}</svg>`;
+// Chaque filtre a, lui aussi, ses 20 emplacements : ses expériences, puis des emplacements
+// verrouillés marqués de l'icône du type (une place réservée aux prochains projets de ce type).
+const fictifs = new Map(); // id d'emplacement -> filtre
+const parFiltre = new Map([["tout", toutes]]);
+for (const f of filtres.slice(1)) {
+  const siens = toutes.filter((en) => en.dispo && typesDe(liste[en.id]).includes(f.cle));
+  const places = Array.from({ length: Math.max(0, TOTAL - siens.length) }, (_, j) => {
+    const id = `${f.cle}-${j}`;
+    fictifs.set(id, f);
+    return { id, dispo: false, label: `Emplacement verrouillé, prochain projet : ${f.nom.toLowerCase()}`,
+      html: `<div class="forme"><span class="no">${svgIcone(f.icone, 20)}</span><div class="texte"><b>${CADENAS}Verrouillé</b><small>Bientôt / ${echapper(f.nom)}</small></div></div>` };
+  });
+  parFiltre.set(f.cle, [...siens, ...places]);
+}
+const entreesPour = (cle) => parFiltre.get(cle) || toutes;
+let filtre = "tout";
+try { const f = localStorage.getItem("accueil-filtre"); if (filtres.some((x) => x.cle === f)) filtre = f; } catch {}
 
 // Case décorative qui complète la dernière rangée d'un tour (marque de la boucle).
 const JONCTION = `<div class="forme"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24L13 4h6L9 24z"/><path d="M15 24L25 4h3L18 24z"/></svg></div>`;
 
 const zone = $("grille");
 let grille = null;
-if (!entrees.length) {
+if (!toutes.length) {
   const v = document.createElement("p");
   v.className = "grille-vide"; v.textContent = "Aucune expérience pour le moment";
   zone.append(v);
   $("grille-aide").hidden = true;
 } else {
   grille = creerGrille({
-    zone, piste: $("piste"), entrees,
-    contenu: (k) => (k == null ? JONCTION : contenus[k]),
+    zone, piste: $("piste"), entrees: entreesPour(filtre), jonction: JONCTION,
     ouvrir: (k) => ouvrir(k),
     choisir: (k) => choisir(k),
     survol: (k, el) => {
       clearTimeout(attenteSurvol);
       if (k == null) { cacherFiche(); return; }
       montrerFiche(k, el);
-      if (entrees[k].dispo && k !== courant) attenteSurvol = setTimeout(() => choisir(k), 260);
+      if (liste[k] && k !== courant) attenteSurvol = setTimeout(() => choisir(k), 260);
     },
     // Au toucher, l'aperçu suit la carte disponible la plus proche du centre quand la grille s'arrête.
     repos: (k) => { if (window.matchMedia("(hover: none)").matches) choisir(k); },
   });
 }
 let attenteSurvol = 0;
+
+// Barre de filtres : un bouton par type, un témoin dans la teinte choisie qui glisse vers le filtre actif.
+const barre = $("filtres");
+const temoin = barre.querySelector(".temoin");
+if (filtres.length > 1 && grille) {
+  for (const f of filtres) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "filtre"; b.dataset.cle = f.cle;
+    const nb = String(f.nb).padStart(2, "0");
+    b.innerHTML = `${svgIcone(f.icone, 20)}<small aria-hidden="true">${nb}</small><span class="nom"></span>`;
+    b.querySelector(".nom").textContent = f.nom;
+    b.querySelector(".nom").insertAdjacentHTML("beforeend", `<small>${nb}</small>`);
+    b.setAttribute("aria-label", `${f.nom}, ${f.nb} projet${f.nb > 1 ? "s" : ""}`);
+    b.addEventListener("click", () => filtrer(f.cle));
+    barre.append(b);
+  }
+  // Flèches haut et bas pour passer d'un onglet de filtre à l'autre.
+  barre.addEventListener("keydown", (ev) => {
+    if (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") return;
+    const bs = [...barre.querySelectorAll(".filtre")], i = bs.indexOf(document.activeElement);
+    if (i < 0) return;
+    ev.preventDefault();
+    bs[(i + (ev.key === "ArrowDown" ? 1 : bs.length - 1)) % bs.length].focus();
+  });
+  marquerFiltre(false);
+  new ResizeObserver(() => marquerFiltre(false)).observe(barre);
+} else {
+  barre.hidden = true;
+  document.body.classList.add("sans-filtres");
+  filtre = "tout";
+}
+function marquerFiltre(anime) {
+  let actif = null;
+  for (const b of barre.querySelectorAll(".filtre")) {
+    const oui = b.dataset.cle === filtre;
+    b.setAttribute("aria-pressed", String(oui));
+    if (oui) actif = b;
+  }
+  if (!actif) return;
+  temoin.classList.toggle("instant", !anime);
+  temoin.style.height = actif.offsetHeight + "px";
+  temoin.style.transform = `translateY(${actif.offsetTop}px)`;
+  if (anime) {
+    // Le nom du filtre choisi sort un instant à côté de l'onglet (utile au toucher, sans survol).
+    clearTimeout(attenteAnnonce);
+    barre.querySelectorAll(".annonce").forEach((b) => b.classList.remove("annonce"));
+    actif.classList.add("annonce");
+    attenteAnnonce = setTimeout(() => actif.classList.remove("annonce"), 1300);
+  }
+}
+let attenteAnnonce = 0;
+function filtrer(cle) {
+  if (cle === filtre || !grille) return;
+  filtre = cle;
+  try { localStorage.setItem("accueil-filtre", cle); } catch {}
+  marquerFiltre(true);
+  grille.remplacer(entreesPour(cle));
+  // L'expérience affichée reste si elle fait partie du filtre, sinon la première du filtre prend sa place.
+  if (!grille.contient(courant)) {
+    const premiere = entreesPour(cle).find((en) => en.dispo);
+    if (premiere) setTimeout(() => choisir(premiere.id), 180);
+  }
+  const f = filtres.find((x) => x.cle === cle);
+  $("filtres-etat").textContent = cle === "tout" ? `Toutes les expériences, ${liste.length}` : `${f.nom}, ${f.nb} projet${f.nb > 1 ? "s" : ""}`;
+}
 
 // Ouvrir une expérience en gardant de quoi revenir au même endroit de la grille.
 function ouvrir(k) {
@@ -198,6 +291,13 @@ function lien(e) { return `experiences/${e.slug}/index.html`; }
 const fiche = $("fiche");
 function remplirFiche(i) {
   const e = liste[i];
+  if (fictifs.has(i)) {
+    const f = fictifs.get(i);
+    fiche.style.setProperty("--c", "rgba(255,255,255,.3)");
+    fiche.innerHTML = `<h3>Verrouillé</h3><p></p>`;
+    fiche.querySelector("p").textContent = `Emplacement réservé. Un prochain projet de la catégorie ${f.nom.toLowerCase()} viendra ici.`;
+    return;
+  }
   if (!e) {
     fiche.style.setProperty("--c", "rgba(255,255,255,.3)");
     fiche.innerHTML = `<h3></h3><p>Emplacement verrouillé. Une prochaine expérience viendra ici.</p>`;
@@ -209,7 +309,8 @@ function remplirFiche(i) {
   fiche.querySelector("h3").textContent = `${num(i)}  ${e.titre}`;
   fiche.querySelector("p").textContent = e.tags.join(" / ");
   const dl = fiche.querySelector("dl");
-  for (const [k, v] of [["Ajoutée le", dateFr.format(new Date(e.date))], ...(e.fiche || [])]) {
+  const nomsTypes = typesDe(e).map((t) => types[t]?.nom).filter(Boolean).join(", ");
+  for (const [k, v] of [["Ajoutée le", dateFr.format(new Date(e.date))], ...(nomsTypes ? [["Type", nomsTypes]] : []), ...(e.fiche || [])]) {
     const dt = document.createElement("dt"), dd = document.createElement("dd");
     dt.textContent = k; dd.textContent = v; dl.append(dt, dd);
   }
@@ -266,11 +367,12 @@ let depart = liste.length - 1, retour = null;
 try { const k = liste.findIndex((e) => e.slug === localStorage.getItem("experience-choisie")); if (k >= 0) depart = k; } catch {}
 try { retour = JSON.parse(sessionStorage.getItem("accueil-retour")); sessionStorage.removeItem("accueil-retour"); } catch {}
 if (retour && liste[retour.k]) depart = retour.k;
+if (grille && !grille.contient(depart)) depart = entreesPour(filtre).find((en) => en.dispo)?.id ?? depart;
 if (liste.length) choisir(depart, true);
 else { $("titre").textContent = "Bientôt"; $("lancer").hidden = true; }
 if (grille) {
   // Retour depuis une expérience : même position de grille, focus sur la carte d'origine.
-  if (retour && liste[retour.k]) { grille.centrer(retour.centre); grille.focaliserEntree(retour.k); }
+  if (retour && liste[retour.k] && grille.contient(retour.k)) { grille.centrer(retour.centre); grille.focaliserEntree(retour.k); }
   else grille.debut();
 }
 // Page restaurée depuis le cache du navigateur : on oublie un éventuel geste en cours.

@@ -2,10 +2,31 @@
 // Pour en ajouter une : créer un dossier dans experiences/<slug>/ avec un index.html,
 // puis ajouter une entrée ici. La page d'accueil se met à jour toute seule.
 // couleur : teinte (accent de la carte, de l'accueil et de la page de l'expérience). mots : mots du bandeau qui défile.
+// type : clé d'un des types ci-dessous (ou une liste de clés), qui sert aux filtres de l'accueil.
 // L'aperçu animé se branche dans accueil/apercus.js.
+
+// Types de projets. Pour en ajouter un : une entrée ici (nom affiché + icône SVG 20×20 tracée
+// en currentColor), puis `type: "<clé>"` sur les expériences concernées. Un type sans
+// expérience reste caché dans les filtres. L'ordre ici est l'ordre des filtres.
+export const types = {
+  demonstration: {
+    nom: "Démonstrations",
+    icone: `<circle cx="10" cy="10" r="2.2" fill="currentColor" stroke="none"/><ellipse cx="10" cy="10" rx="8" ry="3.4"/><ellipse cx="10" cy="10" rx="8" ry="3.4" transform="rotate(60 10 10)"/><ellipse cx="10" cy="10" rx="8" ry="3.4" transform="rotate(-60 10 10)"/>`,
+  },
+  navigation: {
+    nom: "Navigations",
+    icone: `<rect x="2" y="3" width="10" height="14" rx="1.5"/><path d="M15 5v10M18 7v6"/>`,
+  },
+  jeu: {
+    nom: "Jeux",
+    icone: `<path d="M6 6h8a4 4 0 0 1 4 4v1.5a3 3 0 0 1-5.4 1.8L11.5 12h-3l-1.1 1.3A3 3 0 0 1 2 11.5V10a4 4 0 0 1 4-4z"/><path d="M6.5 8.5v3M5 10h3"/><circle cx="13.5" cy="9.3" r=".6" fill="currentColor"/><circle cx="15" cy="11" r=".6" fill="currentColor"/>`,
+  },
+};
+
 export const experiences = [
   {
     slug: "murmuration",
+    type: "demonstration",
     titre: "Murmuration",
     resume: "Des milliers d'étourneaux qui dansent ensemble, sans chef d'orchestre.",
     date: "2026-12-02",
@@ -18,6 +39,7 @@ export const experiences = [
   },
   {
     slug: "toile",
+    type: "demonstration",
     titre: "Toile d'araignée",
     resume: "Tisse ta propre toile, fil après fil : la soie s'étire, vibre et casse, et une épeire vient y chasser les mouches.",
     date: "2026-12-02",
@@ -29,6 +51,7 @@ export const experiences = [
   },
   {
     slug: "metro",
+    type: ["demonstration", "jeu"],
     titre: "Lignes de métro",
     resume: "Trace tes lignes de métro entre les stations et regarde les voyageurs s'y retrouver, correspondances comprises.",
     date: "2026-12-03",
@@ -40,6 +63,7 @@ export const experiences = [
   },
   {
     slug: "ascii",
+    type: "demonstration",
     titre: "ASCII",
     resume: "Une scène 3D, une image, une vidéo ou ta webcam, redessinées en direct avec des caractères.",
     date: "2026-12-04",
@@ -51,6 +75,7 @@ export const experiences = [
   },
   {
     slug: "morphing",
+    type: "demonstration",
     titre: "Morphing",
     resume: "Des milliers de points qui passent d'une forme à l'autre : sphère, nœud, galaxie, ton propre mot, ou des contours qui se déforment.",
     date: "2026-12-06",
@@ -62,6 +87,7 @@ export const experiences = [
   },
   {
     slug: "metaballs",
+    type: "demonstration",
     titre: "Metaballs",
     resume: "Pose des cercles, des carrés, des étoiles… et regarde-les fondre les uns dans les autres comme des gouttes de matière, librement ou au rythme d'une grille.",
     date: "2026-12-06",
@@ -73,6 +99,7 @@ export const experiences = [
   },
   {
     slug: "blob",
+    type: "demonstration",
     titre: "Blob",
     resume: "Sème une spore de blob et regarde-le s'étendre, explorer et tisser ses veines jusqu'aux flocons d'avoine, en contournant les murs et le sel que tu poses.",
     date: "2026-12-06",
@@ -84,6 +111,7 @@ export const experiences = [
   },
   {
     slug: "liste",
+    type: "navigation",
     titre: "Liste de titres",
     resume: "Une liste de projets qui défile en boucle : le titre central grandit, les autres s'estompent, avec de l'inertie et un aimant doux.",
     date: "2026-12-14",
@@ -95,6 +123,7 @@ export const experiences = [
   },
   {
     slug: "defile",
+    type: "navigation",
     titre: "Cartes horizontales",
     resume: "Une bande de cartes étroites qui défile à l'horizontale : celle qui passe au centre s'élargit et révèle son titre.",
     date: "2026-12-14",
@@ -106,6 +135,7 @@ export const experiences = [
   },
   {
     slug: "planche",
+    type: "navigation",
     titre: "Planche infinie",
     resume: "Des projets éparpillés sur une planche sans fin : au survol, les images du même projet se regroupent et les autres s'écartent.",
     date: "2026-12-14",
@@ -117,6 +147,7 @@ export const experiences = [
   },
   {
     slug: "arc",
+    type: "navigation",
     titre: "Arc de cercle",
     resume: "Des cartes qui glissent sur un cercle dans les deux sens, avec des outils pour modeler la courbe : rayon, ellipse, côté, orientation.",
     date: "2026-12-14",
@@ -128,6 +159,7 @@ export const experiences = [
   },
   {
     slug: "bento",
+    type: "navigation",
     titre: "Grille bento",
     resume: "Six projets dans une grille à tailles mêlées : après un survol maintenu, la carte visée s'agrandit et les autres se tassent.",
     date: "2026-12-14",
