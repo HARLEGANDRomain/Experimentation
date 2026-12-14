@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Liste de titres</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../commun/base.css">
+  <style>:root { --accent: #ff5d73; } /* teinte de l'expérience */</style>
+  <link rel="stylesheet" href="../../commun/navigation/navigation.css">
+  <style>
+    .liste { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    .item {
+      position: absolute; left: 0; top: 0; white-space: nowrap; cursor: pointer; transform-origin: 0 50%;
+      color: var(--texte); will-change: transform, opacity;
+    }
+    .item h2 {
+      margin: 0; display: flex; align-items: baseline; gap: .28em;
+      font: italic 900 clamp(54px, 8.4vw, 128px)/.9 var(--police-titre); text-transform: uppercase; letter-spacing: -.01em;
+    }
+    .item h2 .no { font-size: .32em; font-style: normal; font-weight: 700; color: var(--accent); letter-spacing: .04em; transform: translateY(-1.9em); }
+    .item h2 .l { display: inline-block; }
+    .item .sous {
+      display: flex; gap: 14px; margin: 10px 0 0 .3em; font: 600 clamp(15px, 1.3vw, 19px)/1 var(--police-titre);
+      text-transform: uppercase; letter-spacing: .08em; color: var(--texte-doux); will-change: transform, opacity;
+    }
+    .item .sous b { color: var(--accent); font-weight: 700; }
+    .trait { position: absolute; left: -2.2vw; top: .5em; height: 4px; width: 0; background: var(--accent); }
+
+    /* Aperçu du projet central */
+    .apercu { position: absolute; border-radius: 18px; overflow: hidden; will-change: transform; cursor: pointer; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+    html[data-theme="clair"] .apercu { box-shadow: 0 30px 70px rgba(0,0,0,.14); }
+    .couche { position: absolute; inset: 0; overflow: hidden; }
+    .couche > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 50%; }
+
+    /* Compteur à chiffres roulants */
+    .compteur { position: absolute; display: flex; align-items: flex-end; gap: 10px; font: italic 900 34px/1 var(--police-titre); color: var(--texte); }
+    .chiffres { display: flex; height: 1em; overflow: hidden; }
+    .colonne { display: flex; flex-direction: column; transition: transform calc(620ms / var(--ralenti)) cubic-bezier(.2, .8, .2, 1); }
+    .colonne span { height: 1em; }
+    .compteur small { font: 600 16px/1.4 var(--police-titre); color: var(--texte-doux); letter-spacing: .06em; }
+
+    /* Rail de progression */
+    .rail { position: absolute; width: 2px; background: var(--bord); }
+    .rail i { position: absolute; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: -4px; }
+    .rail b { position: absolute; left: -2px; width: 6px; height: 1px; background: var(--texte-doux); }
+  </style>
+  <link rel="stylesheet" href="../../commun/experience.css">
+</head>
+<body>
+  <canvas id="fond"></canvas>
+  <main id="scene" aria-label="Liste de titres de projets qui défile">
+    <div class="rail" id="rail"><i></i></div>
+    <div class="liste" id="liste" role="listbox" aria-label="Projets"></div>
+    <div class="apercu" id="apercu" role="button" tabindex="0" aria-label="Ouvrir le projet"></div>
+    <div class="compteur" id="compteur" aria-hidden="true"><div class="chiffres"><div class="colonne"></div><div class="colonne"></div></div><small id="total"></small></div>
+  </main>
+
+  <header class="titre">
+    <a href="../../index.html"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7H2M6 3L2 7l4 4"/></svg>Expérimentations</a>
+    <h1 data-num="08">Liste de titres</h1>
+  </header>
+  <div class="aide" id="aide"></div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

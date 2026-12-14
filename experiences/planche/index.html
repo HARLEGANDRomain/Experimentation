@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Planche infinie</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../commun/base.css">
+  <style>:root { --accent: #8fd14f; } /* teinte de l'expérience */</style>
+  <link rel="stylesheet" href="../../commun/navigation/navigation.css">
+  <style>
+    #scene { cursor: grab; }
+    .carte { border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.18); transition: box-shadow calc(300ms / var(--ralenti)); }
+    .carte::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid #fff; opacity: 0; transition: opacity calc(250ms / var(--ralenti)); pointer-events: none; }
+    .carte.centre { box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+    .carte.centre::after { opacity: 1; }
+    .legende {
+      position: absolute; left: 0; top: 0; z-index: 200; pointer-events: none; white-space: nowrap;
+      display: flex; align-items: center; gap: 12px; padding: 9px 16px 9px 12px; background: var(--accent); color: var(--accent-encre);
+      font: italic 800 18px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .03em;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    }
+    .legende small { font: 600 14px/1 var(--police-titre); font-style: normal; letter-spacing: .06em; opacity: .75; }
+    .carte-plan { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 4; border: 1px solid var(--bord); background: rgba(10,10,13,.5); }
+    html[data-theme="clair"] .carte-plan { background: rgba(255,255,255,.6); }
+  </style>
+  <link rel="stylesheet" href="../../commun/experience.css">
+</head>
+<body>
+  <canvas id="fond"></canvas>
+  <main id="scene" aria-label="Planche infinie de projets éparpillés">
+    <div id="cartes"></div>
+    <div class="legende" id="legende" aria-live="polite"></div>
+  </main>
+  <canvas class="carte-plan" id="plan" width="176" height="116" aria-hidden="true"></canvas>
+
+  <header class="titre">
+    <a href="../../index.html"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7H2M6 3L2 7l4 4"/></svg>Expérimentations</a>
+    <h1 data-num="10">Planche infinie</h1>
+  </header>
+  <div class="aide" id="aide"></div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

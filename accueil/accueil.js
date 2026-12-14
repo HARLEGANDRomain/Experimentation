@@ -102,6 +102,40 @@ const GLYPHES = {
       </g>
       <g fill="#ece2c6"><ellipse cx="232" cy="28" rx="3.4" ry="2.2" transform="rotate(-20 232 28)"/><ellipse cx="256" cy="94" rx="3.4" ry="2.2" transform="rotate(25 256 94)"/></g></svg>`;
   },
+  // Expériences de navigation : un croquis de chaque disposition, dans la teinte du projet
+  liste() {
+    const t = [[22, 13, .35], [44, 20, .6], [70, 30, 1], [96, 20, .6], [116, 13, .35]];
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g fill="rgba(255,93,115,.95)">${t.map(([y, h, a]) => `<rect x="${130 + (30 - h) * 1.2}" y="${y - h / 2}" width="${h * 4.6}" height="${h * 0.62}" rx="2" opacity="${a}"/>`).join("")}
+      <rect x="122" y="66" width="5" height="3"/></g></svg>`;
+  },
+  defile() {
+    const l = [10, 12, 16, 46, 16, 12, 10];
+    let x = 132, o = "";
+    for (const [k, w] of l.entries()) { o += `<rect x="${x}" y="22" width="${w}" height="76" rx="2" opacity="${k === 3 ? 1 : .45}"/>`; x += w + 4; }
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="rgba(61,139,255,.95)">${o}</g></svg>`;
+  },
+  planche() {
+    const r = alea(5); let o = "";
+    for (let i = 0; i < 9; i++) o += `<rect x="${(120 + r() * 150).toFixed(0)}" y="${(8 + r() * 86).toFixed(0)}" width="28" height="17" rx="3" opacity=".4"/>`;
+    o += `<rect x="186" y="40" width="30" height="18" rx="3" opacity=".75"/><rect x="214" y="58" width="30" height="18" rx="3" opacity=".75"/><rect x="194" y="48" width="38" height="23" rx="3" stroke="#fff" stroke-width="1.2"/>`;
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="rgba(143,209,79,.95)">${o}</g></svg>`;
+  },
+  arc() {
+    let o = "";
+    for (let d = -2; d <= 2; d++) {
+      const a = d * 0.42, s = 1 - 0.18 * Math.abs(d), x = 290 - 90 * Math.cos(a), y = 60 + 90 * Math.sin(a);
+      o += `<rect x="${(x - 20 * s).toFixed(1)}" y="${(y - 12 * s).toFixed(1)}" width="${(40 * s).toFixed(1)}" height="${(24 * s).toFixed(1)}" rx="3" opacity="${d ? .5 : 1}"/>`;
+    }
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <circle cx="290" cy="60" r="112" fill="none" stroke="rgba(47,224,200,.45)" stroke-dasharray="1 5" stroke-linecap="round"/><g fill="rgba(47,224,200,.95)">${o}</g></svg>`;
+  },
+  bento() {
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="rgba(124,108,255,.95)">
+      <rect x="132" y="14" width="44" height="58" rx="3" opacity=".5"/><rect x="132" y="76" width="44" height="30" rx="3" opacity=".5"/>
+      <rect x="180" y="14" width="66" height="44" rx="3"/><rect x="250" y="14" width="34" height="44" rx="3" opacity=".5"/>
+      <rect x="180" y="62" width="36" height="44" rx="3" opacity=".5"/><rect x="220" y="62" width="64" height="44" rx="3" opacity=".5"/></g></svg>`;
+  },
 };
 // ---------- Grille de cartes ----------
 // Les emplacements verrouillés gardent leur place dans la séquence, après les expériences.

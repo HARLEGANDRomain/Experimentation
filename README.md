@@ -141,3 +141,28 @@ Les paramètres de comportement sont dans `PARAMS_DEFAUT` en haut de `simulation
 - `main.js` : outils (touches 1 à 8), molette pour la taille du pinceau, Ctrl + Z, Espace pour la pause. Rendus Matière (gelée en relief), Veines (aplat), Agents (points).
   Six couleurs et une au choix ; la couleur choisie est exacte au cœur des veines.
 
+
+## Navigations (08 à 12)
+
+Cinq façons de parcourir une liste de projets, d'après les maquettes Figma de Romain. Le contenu est fictif et neutre :
+12 projets (`commun/navigation/projets.js`) dessinés en SVG (aplat de couleur, nom qui traverse la carte, forme graphique, 4 variantes par projet).
+
+Socle commun dans `commun/navigation/` :
+- `navigation.js` : boucle à 60 Hz en pas fixe, `Ressort` (amorti, raideur réglable), `Defileur` (position continue sur une boucle :
+  glisser, élan projeté au lâcher puis aimant doux vers l'élément le plus proche, molette qui déplace la cible), glisser au pointeur
+  avec mesure de vitesse, thème clair/sombre mémorisé, panneau de réglages (vitesse des animations : normale, ralenti, très lent ; ressorts).
+- `fiche.js` : ouverture d'un projet par élément partagé (la carte s'agrandit jusqu'à la fiche, texte en cascade, retour sur la carte). Échap ferme.
+- `navigation.css` : habillage commun et mode clair. `commun/fond.js` accepte un 4e paramètre `"clair"`.
+- `apercu.js` : aperçus dessinés en Canvas 2D pour l'accueil.
+
+- `experiences/liste/` (08) : titres en boucle verticale, taille et flou selon la distance au centre, vague de lettres sur le titre choisi,
+  aperçu qui change en rideau dans le sens du défilement et penche avec la vitesse, compteur à chiffres roulants.
+- `experiences/defile/` (09) : bande horizontale en boucle ; largeur = étroite + bosse lissée autour du centre, position = intégrale des largeurs
+  (les cartes restent jointives pendant qu'elles s'élargissent). Parallaxe du visuel, inclinaison selon la vitesse, titre vertical puis horizontal.
+- `experiences/planche/` (10) : 48 images éparpillées sur une tuile plus grande que l'écran, répétée à l'infini ; glisser avec inertie.
+  Au survol (délai réglable), les images du même projet rejoignent des places autour de la carte (choisies selon leur direction d'arrivée),
+  les autres s'écartent radialement et s'estompent ; tout se défait dès que le pointeur quitte la carte centrale ou que la planche bouge. Plan miniature.
+- `experiences/arc/` (11) : cartes sur un cercle ou une ellipse, espacement en longueur d'arc ; réglages rayon, aplatissement, côté, espacement,
+  profondeur, cartes droites ou orientées sur le cercle, tracé. Textes du projet qui changent en fenêtre dans le sens du défilement.
+- `experiences/bento/` (12) : grille de 6 cases dont les proportions (colonnes, rangées, cases) sont des ressorts ; après un survol maintenu
+  (0,5 s par défaut, barre d'attente visible), la case visée multiplie ses poids. « Projets suivants » fait basculer les 6 cartes une à une.
