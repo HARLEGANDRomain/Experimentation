@@ -69,6 +69,16 @@ const PRISE = () => mergeGeometries([cyl(0.0115, 0.016, 0.034, -0.012, "#161618"
 const FICHE = () => mergeGeometries([cyl(0.0085, 0.0085, 0.034, -0.015, "#1a1a1c", 12), cyl(0.0062, 0.0062, 0.012, -0.037, "#b9a15a", 12), cyl(0.0016, 0.0016, 0.012, -0.048, "#c9cbcc", 6)]);
 const EMBASE = () => mergeGeometries([teinter(new THREE.BoxGeometry(0.046, 0.014, 0.036).translate(0, 0.006, 0), "#0c0c0d"), cyl(0.0125, 0.0165, 0.04, 0.03, "#19191b", 14)]);
 
+// Où placer les anneaux le long d'un câble (0 à 1). Les hélices en ont un nombre fixe par tour ;
+// les autres câbles en ont peu dans les parties droites et davantage dans les virages.
+function anneauxDe(c, T, L) {
+  const tours = c.type === "spirale" ? 7 : T.brins === 2 ? 5 : 0;
+  if (tours) { const n = Math.max(2, Math.ceil(L * T.tors / 6.283 * tours)); return Array.from({ length: n }, (_, a) => a / (n - 1)); }
+  const P = c.pos, dir = (k) => { const a = Math.max(0, Math.min(c.n - 2, k)) * 3; return new THREE.Vector3(P[a + 3] - P[a], P[a + 4] - P[a + 1], P[a + 5] - P[a + 2]).normalize(); };
+  const l = [0]; for (let k = 0; k < c.n - 1; k++) { const d = dir(k), v = Math.max(d.angleTo(dir(k - 1)), d.angleTo(dir(k + 1))), n = v > 0.3 ? 3 : v > 0.09 ? 2 : 1; for (let j = 1; j <= n; j++) l.push((k + j / n) / (c.n - 1)); }
+  return l;
+}
+
 export function creerCables(posees, mode, matieres, graine) {
   const F = creerFils(posees, mode, graine), n = F.cables.length, groupe = new THREE.Group(), u = matieres.u, rnd = alea(graine + 3);
   const texels = new Float32Array(LT * n * 2 * 4), tex = new THREE.DataTexture(texels, LT, n * 2, THREE.RGBAFormat, THREE.FloatType);
@@ -76,12 +86,12 @@ export function creerCables(posees, mode, matieres, graine) {
   // ---------- Géométrie : anneaux le long de chaque brin ----------
   const fil = [], brin = [], phase = [], col = [], pos = [], idx = []; let base = 0; const C = new THREE.Color();
   F.cables.forEach((c, i) => {
-    const T = TYPES[c.type], L = c.l * (c.n - 1), cotes = T.brins > 1 ? 5 : T.r > 0.009 ? 8 : 6;
-    const anneaux = c.type === "spirale" ? Math.ceil(L * T.tors / 6.283 * 9) : T.brins === 2 ? Math.ceil(L * T.tors / 6.283 * 7) : (c.n - 1) * 3 + 1;
+    const T = TYPES[c.type], L = c.l * (c.n - 1), cotes = T.brins > 1 || c.type === "spirale" ? 4 : T.r > 0.012 ? 7 : T.r > 0.009 ? 6 : 5;
+    const places = anneauxDe(c, T, L), anneaux = places.length;
     for (let b = 0; b < T.brins; b++) {
       C.set(T.brins === 2 && b ? "#1a1a1c" : c.coul); if (T.brins === 3) C.multiplyScalar([1, 0.6, 1.5][b]);
       for (let a = 0; a < anneaux; a++) for (let k = 0; k < cotes; k++) {
-        fil.push(i, a / (anneaux - 1), c.n, L); brin.push(k / cotes * 6.28318, T.r, T.e, T.tors); phase.push(b / T.brins * 6.28318, c.type === "tresse" ? 1 : 0); col.push(C.r, C.g, C.b); pos.push(0, 0, 0);
+        fil.push(i, places[a], c.n, L); brin.push(k / cotes * 6.28318, T.r, T.e, T.tors); phase.push(b / T.brins * 6.28318, c.type === "tresse" ? 1 : 0); col.push(C.r, C.g, C.b); pos.push(0, 0, 0);
         if (a < anneaux - 1) { const o = base + a * cotes, p = o + k, q = o + (k + 1) % cotes; idx.push(p, q, q + cotes, p, q + cotes, p + cotes); }
       }
       base += anneaux * cotes;

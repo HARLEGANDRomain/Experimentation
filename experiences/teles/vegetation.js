@@ -4,28 +4,29 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { alea } from "./disposition.js";
 
-// Ruban : liste de [x, y, z, demi-largeur], repris en bande. L'attribut aH (0 à 1) dit où l'on est sur la hauteur.
+// Ruban : liste de [x, y, z, demi-largeur], repris en bande ; une demi-largeur nulle au bout finit en pointe. L'attribut aH (0 à 1) dit où l'on est sur la hauteur.
 function ruban(P, teinte, h0 = 0, h1 = 1) {
   const pos = [], aH = [], idx = [], col = [], c = new THREE.Color(teinte), n = P.length;
-  P.forEach(([x, y, z, l], i) => { for (const s of [-1, 1]) { pos.push(x + s * l, y, z); aH.push(h0 + (h1 - h0) * i / (n - 1)); col.push(c.r, c.g, c.b); } if (i < n - 1) { const a = i * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); } });
+  P.forEach(([x, y, z, l], i) => { for (const s of l || i < n - 1 ? [-1, 1] : [0]) { pos.push(x + s * l, y, z); aH.push(h0 + (h1 - h0) * i / (n - 1)); col.push(c.r, c.g, c.b); } if (i < n - 1) { const a = i * 2; if (i === n - 2 && !P[n - 1][3]) idx.push(a, a + 1, a + 2); else idx.push(a, a + 1, a + 3, a, a + 3, a + 2); } });
   const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aH", new THREE.Float32BufferAttribute(aH, 1)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
-const herbe = () => ruban(Array.from({ length: 5 }, (_, i) => { const t = i / 4; return [0, t * (1 - 0.12 * t), 0.34 * t * t, 0.017 * (1 - t ** 1.7) + 0.0008]; }), "#ffffff");
+// Brin d'herbe : 5 triangles pour les grands, 3 pour les petits
+const herbe = (n) => ruban(Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [0, t * (1 - 0.12 * t), 0.34 * t * t, i < n ? 0.018 * (1 - t ** 1.7) : 0]; }), "#ffffff");
 function fougere() { // une fronde arquée : nervure et folioles deux par deux
   const l = [], ax = (t) => [0, 0.86 * Math.sin(t * 1.75) * 0.95, 0.78 * t ** 1.35 + 0.0], N = 15;
-  l.push(ruban(Array.from({ length: 9 }, (_, i) => { const p = ax(i / 8); return [...p, 0.006 * (1 - i / 8) + 0.0015]; }), "#b8c48c"));
-  for (let i = 2; i <= N; i++) { const t = i / N, p = ax(t), L = 0.24 * Math.sin(Math.PI * Math.min(1, t * 0.93 + 0.07)) ** 0.8 + 0.012; for (const s of [-1, 1]) { const g = ruban([[0, 0, 0, 0.012], [0, L * 0.35, 0, 0.020], [0, L * 0.72, -0.01, 0.013], [0, L, -0.03, 0.001]], "#ffffff", t, t); g.rotateZ(-s * 1.22).rotateX(0.55 * t).translate(...p); l.push(g); } }
+  l.push(ruban(Array.from({ length: 6 }, (_, i) => { const p = ax(i / 5); return [...p, 0.0075 * (1 - i / 5)]; }), "#b8c48c"));
+  for (let i = 2; i <= N; i++) { const t = i / N, p = ax(t), L = 0.24 * Math.sin(Math.PI * Math.min(1, t * 0.93 + 0.07)) ** 0.8 + 0.012; for (const s of [-1, 1]) { const g = ruban([[0, 0, 0, 0.012], [0, L * 0.45, -0.003, 0.021], [0, L, -0.03, 0]], "#ffffff", t, t); g.rotateZ(-s * 1.22).rotateX(0.55 * t).translate(...p); l.push(g); } }
   return mergeGeometries(l);
 }
 function trefle() {
-  const l = [ruban([[0, 0, 0, 0.012], [0, 0.55, 0.02, 0.01], [0, 1, 0, 0.01]], "#c8d8a0", 0, 0.9)];
-  for (let k = 0; k < 3; k++) { const f = ruban([[0, 0, 0, 0.02], [0, 0.16, 0.035, 0.13], [0, 0.32, 0.05, 0.15], [0, 0.42, 0.04, 0.07]], "#ffffff", 0.9, 1); f.rotateX(1.25).rotateY(k * 2.094).translate(0, 1, 0); l.push(f); }
+  const l = [ruban([[0, 0, 0, 0.012], [0, 1, 0, 0.01]], "#c8d8a0", 0, 0.9)];
+  for (let k = 0; k < 3; k++) { const f = ruban([[0, 0, 0, 0.02], [0, 0.25, 0.045, 0.155], [0, 0.42, 0.04, 0.07]], "#ffffff", 0.9, 1); f.rotateX(1.25).rotateY(k * 2.094).translate(0, 1, 0); l.push(f); }
   return mergeGeometries(l);
 }
 function fleur(petale, coeur) {
   const l = [ruban([[0, 0, 0, 0.007], [0.02, 0.5, 0, 0.006], [0, 1, 0, 0.005]], "#7f9a55", 0, 1)];
-  for (let k = 0; k < 11; k++) { const f = ruban([[0, 0.02, 0, 0.006], [0, 0.07, 0.006, 0.015], [0, 0.115, 0.004, 0.008]], petale, 1, 1); f.rotateX(1.15).rotateY(k / 11 * 6.283).translate(0, 1, 0); l.push(f); }
-  const c = new THREE.SphereGeometry(0.03, 8, 5).scale(1, 0.55, 1).translate(0, 1.004, 0), n = c.attributes.position.count, k = new THREE.Color(coeur), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3);
+  for (let k = 0; k < 11; k++) { const f = ruban([[0, 0.02, 0, 0.006], [0, 0.085, 0.006, 0.016], [0, 0.122, 0.004, 0]], petale, 1, 1); f.rotateX(1.15).rotateY(k / 11 * 6.283).translate(0, 1, 0); l.push(f); }
+  const c = new THREE.SphereGeometry(0.03, 7, 3).scale(1, 0.55, 1).translate(0, 1.004, 0), n = c.attributes.position.count, k = new THREE.Color(coeur), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3);
   c.deleteAttribute("uv"); c.setAttribute("color", new THREE.BufferAttribute(a, 3)); c.setAttribute("aH", new THREE.Float32BufferAttribute(new Float32Array(n).fill(1), 1)); l.push(c); return mergeGeometries(l);
 }
 
@@ -58,27 +59,32 @@ export function creerVegetation({ vide, ombre, vp, t, lueur }) {
   const rnd = alea(4242), gauss = () => Math.sqrt(-2 * Math.log(1 - rnd() * 0.9999)) * Math.cos(rnd() * 6.283);
   const bosse = (x, z) => 0.5 + 0.5 * Math.sin(x * 2.9 + 1.3 * Math.sin(z * 2.1)) * Math.sin(z * 3.3 + 1.1 * Math.sin(x * 1.7));
   // Pose n pousses ; s : étalement ; le rang (ordre d'apparition) augmente avec la distance
-  function semer(geo, n, s, forme, touffe = 0) {
-    const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
+  // petite : forme plus simple pour les pousses de moins de 15 cm
+  function semer(geo, n, s, forme, touffe = 0, petite = null) {
     const l = []; let cx = 0, cz = 0, reste = 0;
     for (let e = 0; l.length < n && e < n * 6; e++) {
       let x, z; if (touffe) { if (!reste--) { const k = rnd() < 0.1 ? 1.75 : 1; cx = gauss() * s * k; cz = gauss() * s * k * 0.86; reste = 1 + Math.floor(rnd() * touffe); } x = cx + gauss() * 0.045; z = cz + gauss() * 0.045; } else { const k = rnd() < 0.05 ? 1.8 : 1; x = gauss() * s * k; z = gauss() * s * k * 0.86; }
       const r = Math.hypot(x, z / 0.86); if (r > 3.6 || (!touffe && rnd() > 0.35 + 0.65 * bosse(x, z))) continue;
       const pres = Math.exp(-(r * r) / 2.5), rang = Math.min(0.97, rnd() * (0.45 + 0.5 * Math.min(1, r / 2)) + 0.04); l.push({ x, z, r, pres, rang, ...forme(pres, bosse(x, z)) });
     }
-    l.sort((a, b) => a.rang - b.rang); const lieu = [], fo = [], co = [], c = new THREE.Color();
-    for (const p of l) { lieu.push(p.x, p.z, p.cap ?? rnd() * 6.283, p.rang); fo.push(p.h, p.l, p.p, p.vert ?? 1); c.set(p.c); co.push(c.r, c.g, c.b); }
+    l.sort((a, b) => a.rang - b.rang); for (const p of l) p.cap ??= rnd() * 6.283;
+    return petite ? [poser(geo, l.filter((p) => p.h >= 0.15)), poser(petite, l.filter((p) => p.h < 0.15))] : [poser(geo, l)];
+  }
+  function poser(geo, l) {
+    const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
+    const lieu = [], fo = [], co = [], c = new THREE.Color();
+    for (const p of l) { lieu.push(p.x, p.z, p.cap, p.rang); fo.push(p.h, p.l, p.p, p.vert ?? 1); c.set(p.c); co.push(c.r, c.g, c.b); }
     g.setAttribute("aLieu", new THREE.InstancedBufferAttribute(new Float32Array(lieu), 4)); g.setAttribute("aForme", new THREE.InstancedBufferAttribute(new Float32Array(fo), 4)); g.setAttribute("aCoul", new THREE.InstancedBufferAttribute(new Float32Array(co), 3));
     g.instanceCount = l.length; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; groupe.add(m); return { g, rangs: l.map((p) => p.rang) };
   }
   const parmi = (l) => l[Math.floor(rnd() * l.length)], V = ["#5d7a34", "#4b6b2e", "#6f8a3c", "#3f5f30", "#7f9447", "#8a8f4c"];
   const lots = [
-    semer(herbe(), 16000, 1.0, (p, b) => ({ h: (0.05 + 0.30 * p * (0.35 + 0.65 * b)) * (0.55 + 0.75 * rnd()), l: (0.35 + 0.35 * rnd()) * (0.32 + 0.68 * p), p: (rnd() - 0.2) * 0.75, c: parmi(V) }), 7),
-    semer(herbe(), 700, 0.62, (p) => ({ h: (0.22 + 0.42 * p) * (0.7 + 0.5 * rnd()), l: 0.4 + 0.3 * rnd(), p: 0.3 + rnd() * 0.7, c: parmi(["#8f9450", "#a39a5e", "#6b8138"]) }), 5),
+    semer(herbe(3), 16000, 1.0, (p, b) => ({ h: (0.05 + 0.30 * p * (0.35 + 0.65 * b)) * (0.55 + 0.75 * rnd()), l: (0.35 + 0.35 * rnd()) * (0.32 + 0.68 * p), p: (rnd() - 0.2) * 0.75, c: parmi(V) }), 7, herbe(2)),
+    semer(herbe(3), 700, 0.62, (p) => ({ h: (0.22 + 0.42 * p) * (0.7 + 0.5 * rnd()), l: 0.4 + 0.3 * rnd(), p: 0.3 + rnd() * 0.7, c: parmi(["#8f9450", "#a39a5e", "#6b8138"]) }), 5),
     semer(trefle(), 900, 0.98, (p) => ({ h: 0.035 + 0.07 * p * rnd() + 0.02 * rnd(), l: 0.11, p: 0, c: parmi(["#4f7a3a", "#5f8a44", "#416b34"]) })),
     semer(fougere(), 105, 0.58, (p) => ({ h: (0.22 + 0.34 * p) * (0.75 + 0.45 * rnd()), l: 0.42, p: 0.1 + rnd() * 0.3, c: parmi(["#4d6b36", "#5f7a40", "#435f36"]) }), 8),
     semer(fleur("#f4f2ea", "#d9a92f"), 95, 0.95, (p) => ({ h: 0.12 + 0.22 * p * rnd() + 0.05 * rnd(), l: 0.2, p: (rnd() - 0.5) * 0.4, c: "#ffffff", vert: 0 })),
-  ];
+  ].flat();
   let but = 0;
   return {
     groupe, quantite, vent, regler(q) { but = q; },
