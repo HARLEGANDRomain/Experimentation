@@ -168,3 +168,29 @@ Socle commun dans `commun/navigation/` :
   profondeur, cartes droites ou orientées sur le cercle, tracé. Textes du projet qui changent en fenêtre dans le sens du défilement.
 - `experiences/bento/` (12) : grille de 6 cases dont les proportions (colonnes, rangées, cases) sont des ressorts ; après un survol maintenu
   (0,5 s par défaut, barre d'attente visible), la case visée multiplie ses poids. « Projets suivants » fait basculer les 6 cartes une à une.
+
+## Télés suspendues
+
+`experiences/teles/` (13) : une grappe de 5 à 30 télés cathodiques pendues à un seul point, dans un vide blanc (Three.js 0.170, jsDelivr).
+Seule expérience sans le fond neutre commun, à la demande de Romain : le blanc fait partie de la scène.
+
+- `modeles.js` : quatre familles (salon, bois, portable, moniteur) construites en code par sections tendues entre des rectangles arrondis, une géométrie par télé.
+- `disposition.js` : agglutine les télés une à une, au contact, en refusant toute position qui cacherait plus de la moitié d'un écran.
+  Le calcul prend quelques secondes, donc les résultats sont enregistrés dans `amas.js` (7 grappes, bouton « Nouvel amas »).
+  Changer les tailles dans `modeles.js` (`tirerTele`) oblige à recalculer `amas.js`.
+- `fils.js` : physique des câbles, sans rendu. Un à quatre câbles par télé (vers le haut, vers une voisine, ou qui pendent), tracés par plus court chemin
+  entre les coques sur une grille de 10 cm, puis simulés en cordes de Verlet (mou, raideur, contacts avec trois boîtes par télé, colliers).
+  Refait à chaque changement du nombre de télés ou de l'accroche (« Libre » : chacun monte de son côté ; « Un seul point » : nœud et tronc commun).
+  Un tracé qui traverse une télé ou masque un écran est refusé ; un câble coincé après une secousse reprend son tracé de repos.
+- `cables.js` : rendu des câbles. Points rangés dans une texture, tubes construits par le shader (lisse, tresse, torsade, nappe, spirale), prises et colliers.
+- `vegetation.js` : herbes, fougères, trèfles et fleurs en instances ; densité et hauteur baissent avec la distance. Chaque pousse a un rang, le curseur les fait sortir une à une.
+- `chaines.js` : 16 programmes en shader dans une planche 4 × 4 (320 × 240 chacun, 30 i/s) ; « Surveillance » filme la vraie scène.
+- `ecran.js` : effet cathodique par télé (lignes, luminophores, franges, halo, barre, accrocs, reflet du verre). La trame s'efface avant le moiré.
+- `scene.js` : lumière, occlusion entre voisines, ombre au sol (vue depuis une lampe proche, donc élargie, puis floutée), pendules et contacts.
+  La rotation est celle de la caméra seule, bornée à environ 15° de chaque côté (`AZ_MAX` dans `main.js`) : télés, sol et végétation
+  tournent ensemble, et les écrans restent visibles.
+  « Étrange » : de temps en temps, tous les écrans montrent un œil qui suit le pointeur.
+- Démarrage (`preparer` dans `scene.js`) : les shaders compilent en arrière-plan, la scène d'abord avec de la neige sur les écrans, puis les chaînes une à une.
+  Si un fichier manque ou si la carte graphique refuse un effet, la raison s'affiche sur le voile blanc.
+- `son.js` : bourdonnement du secteur et des néons, coupé par défaut.
+- `apercu.js` + `apercu.webp` : grappe détourée avec les écrans percés, programmes 2D dessinés derrière.

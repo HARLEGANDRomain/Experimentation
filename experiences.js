@@ -169,4 +169,16 @@ export const experiences = [
     fiche: [["Navigation", "Survol, Tab, projets suivants"], ["Animations", "Proportions en ressorts, barre de délai"], ["Réglages", "Délai, agrandissement, écart"]],
     vignette: "radial-gradient(circle at 72% 40%, rgba(124,108,255,.28) 0%, rgba(124,108,255,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
   },
+  {
+    slug: "teles",
+    type: "demonstration",
+    titre: "Télés suspendues",
+    resume: "Une grappe de télés cathodiques allumées, pendue par ses câbles au milieu d'un vide blanc. Il n'y a personne d'autre que toi.",
+    date: "2026-12-24",
+    tags: ["3d", "écran cathodique", "three.js"],
+    mots: ["cathodique", "neige", "câbles", "vide", "signal", "bourdonnement", "personne"],
+    couleur: "#f2efe6",
+    fiche: [["Interaction", "Pousser une télé, tourner autour, s'approcher"], ["Programmes", "16 chaînes dessinées en direct"], ["Rendu", "WebGL, trame et luminophores par écran"]],
+    vignette: "radial-gradient(circle at 72% 40%, rgba(242,239,230,.3) 0%, rgba(242,239,230,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
+  },
 ];

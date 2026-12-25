@@ -136,6 +136,14 @@ const GLYPHES = {
       <rect x="180" y="14" width="66" height="44" rx="3"/><rect x="250" y="14" width="34" height="44" rx="3" opacity=".5"/>
       <rect x="180" y="62" width="36" height="44" rx="3" opacity=".5"/><rect x="220" y="62" width="64" height="44" rx="3" opacity=".5"/></g></svg>`;
   },
+  teles() {
+    // Des télés pendues à un seul point
+    const T = [[196, 44, 40, 30, -8, "#8fc2ee"], [236, 50, 34, 26, 9, "#f2efe6"], [168, 70, 32, 24, 10, "#d9bd58"], [210, 80, 42, 31, 3, "#cfe6df"], [250, 84, 30, 22, -12, "#3a3ff0"], [186, 104, 30, 22, -7, "#ff9a55"], [228, 108, 28, 21, 8, "#f2efe6"]];
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <circle cx="212" cy="66" r="62" fill="rgba(242,239,230,.22)"/>
+      <path d="${T.map(([x, y]) => `M212 0Q${(212 + x) / 2 + (x - 212) * .2} ${y * .4} ${x} ${y}`).join("")}" stroke="#08080a" stroke-width="1.6" fill="none"/>
+      ${T.map(([x, y, w, h, a, c]) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="3" fill="#17171a" stroke="rgba(242,239,230,.5)" stroke-width=".8"/><rect x="${-w * .4}" y="${-h * .39}" width="${w * .8}" height="${h * .7}" rx="3" fill="${c}"/></g>`).join("")}</svg>`;
+  },
 };
 // ---------- Grille de cartes ----------
 // Les emplacements verrouillés gardent leur place dans la séquence, après les expériences.
