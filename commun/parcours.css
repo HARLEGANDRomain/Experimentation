@@ -32,3 +32,23 @@
   @keyframes parcours-monte { from { transform: translateY(100%); } }
 }
 @media (max-height: 520px) and (hover: none) { .parcours p { min-height: 0; } }
+
+/* Avis à l'entrée d'une expérience qui a besoin d'une souris (champ mieuxSurPC d'experiences.js) */
+.avis-pc {
+  width: min(440px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 32px); overflow: auto; margin: auto; padding: 30px 24px 24px; border: 0; border-top: 6px solid var(--accent);
+  background: #0b0b0e; color: #f3f4f0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
+}
+.avis-pc::backdrop { background: rgba(5, 5, 8, .82); }
+.avis-pc[open] { animation: avis-pc .35s cubic-bezier(.2, .9, .3, 1); }
+@keyframes avis-pc { from { opacity: 0; transform: translateY(30px); } }
+.avis-pc svg { color: var(--accent); display: block; }
+.avis-pc h2 { margin: 20px 0 14px; font: italic 900 clamp(38px, 11.5vw, 54px)/.88 var(--police-titre); text-transform: uppercase; letter-spacing: -.01em; }
+.avis-pc p { margin: 0 0 24px; font-size: 16.5px; line-height: 1.45; color: #dcded8; }
+.avis-pc button {
+  display: block; width: 100%; height: 54px; border: 0; cursor: pointer; background: var(--accent); color: var(--accent-encre);
+  font: italic 800 23px/1 var(--police-titre); text-transform: uppercase; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.avis-pc button + button { margin-top: 8px; background: #1f1f26; color: #f3f4f0; }
+.avis-pc button:focus-visible { outline: 0; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+@media (max-height: 520px) { .avis-pc { padding-top: 18px; } .avis-pc svg { display: none; } .avis-pc h2 { margin-top: 0; }
+  .avis-pc { width: min(620px, calc(100% - 32px)); } .avis-pc button { display: inline-block; width: calc(50% - 6px); } }

@@ -17,6 +17,7 @@ const etat = {
 };
 
 // Rendu : WebGL2 si possible, sinon le même champ calculé sur le processeur
+await chargement.etape("Préparation de la matière", 0.4);
 let rendu = creerRenduGL(canvasChamp, COULEURS);
 let ctxChamp = null;
 if (!rendu) {
@@ -411,3 +412,4 @@ majPause();
   }
 }
 requestAnimationFrame(boucle);
+chargement.fini();

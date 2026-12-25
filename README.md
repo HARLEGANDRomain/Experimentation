@@ -23,6 +23,7 @@ accueil/mobile.js, .css  Accueil sur téléphone : une expérience par écran, c
 accueil/apercus.js      Aperçus en direct, qui réutilisent les simulations des expériences
 commun/molette.js, .css  Molette d'onglets penchés (accueil sur téléphone et menu des expériences)
 commun/parcours.js, .css  En-tête des expériences sur téléphone, et passage de l'une à l'autre sans revenir à l'accueil
+commun/chargement.js, .css  Écran de chargement des expériences longues à démarrer (télés, ASCII, blob, metaballs)
 commun/ecran.js         Condition « téléphone », à garder identique dans les fichiers CSS qui la reprennent
 experiences.js          Registre des expérimentations (titre, résumé, tags, couleur, fiche)
 commun/base.css         Couleurs et polices partagées
@@ -40,7 +41,12 @@ experiences/<slug>/     Une expérimentation = un dossier avec son index.html
 3. Ajouter une entrée dans `experiences.js` (slug, titre, résumé, date, tags, couleur, fiche, dégradé de vignette, type).
    `type` est une clé de `types` (en haut d'`experiences.js`) ou une liste de clés : il sert aux filtres de l'accueil.
    Nouveau type (ex. jeu) : ajouter une entrée dans `types` (nom + icône SVG 20×20 en currentColor). Chaque type devient un onglet de filtre (sous « Sélection »), même sans projet : ses 20 emplacements sont alors des places verrouillées à son icône.
-4. Facultatif : un aperçu animé dans `accueil/apercus.js` et une vignette dessinée dans `GLYPHES` de `accueil/accueil.js`.
+4. Si elle a besoin d'une souris : champ `mieuxSurPC` (une phrase qui dit pourquoi). Sur téléphone, une étiquette prévient à l'accueil et un avis s'affiche à l'entrée.
+5. Si l'expérience est longue à démarrer (bibliothèque externe, shaders, calcul au lancement) : lier `../../commun/chargement.css`
+   après `parcours.css`, mettre `<script src="../../commun/chargement.js"></script>` juste après `<body>`, puis dans `main.js`
+   `await chargement.etape("Texte", 0.4)` avant chaque calcul long et `chargement.fini()` après le premier `requestAnimationFrame(boucle)`.
+   `chargement.echec("raison")` remplace la barre par un message. Un fichier manquant est signalé tout seul.
+6. Facultatif : un aperçu animé dans `accueil/apercus.js` et une vignette dessinée dans `GLYPHES` de `accueil/accueil.js`.
 
 Toutes les boucles d'animation tournent à 60 Hz maximum, avec un pas de simulation fixe de 1/60 s.
 
@@ -200,6 +206,6 @@ Seule expérience sans le fond neutre commun, à la demande de Romain : le blanc
 - `lueurs.js` : variante sombre. Chaque écran éclaire ses voisines, les câbles, l'herbe et le sol (couleur moyenne de l'image en direct), plus un halo.
   « Lumière derrière » ajoute un contre-jour, coupé par défaut. Le choix Clair ou Sombre est retenu par le navigateur.
 - Démarrage (`preparer` dans `scene.js`) : les shaders compilent en arrière-plan, la scène d'abord avec de la neige sur les écrans, puis les chaînes une à une.
-  Si un fichier manque ou si la carte graphique refuse un effet, la raison s'affiche sur le voile blanc.
+  Si un fichier manque ou si la carte graphique refuse un effet, la raison s'affiche sur l'écran de chargement.
 - `son.js` : bourdonnement du secteur et des néons, coupé par défaut.
 - `apercu.js` + `apercu.webp` : grappe détourée avec les écrans percés, programmes 2D dessinés derrière.

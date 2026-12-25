@@ -341,10 +341,12 @@ function boucle(t) {
 }
 
 // ---------- Démarrage ----------
+await chargement.etape("Préparation des caractères", 0.6);
 await chargerPolices();
 redimensionner();
 majPlanche();
 choisirSource("3d");
 requestAnimationFrame(boucle);
+chargement.fini();
 
 window.__ascii = { etat, uniforms: u, ouvrirFichiers, choisirSource };

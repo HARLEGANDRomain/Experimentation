@@ -26,7 +26,7 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
       ${`<div class="monde"><div class="dedans">
         <div class="aplat"><span class="geant"></span></div>
         <div class="porte gauche"><div><span class="geant"></span></div></div><div class="porte droite"><div><span class="geant"></span></div></div>
-        <div class="ombre"></div>${MARQUE}<div class="mots"><strong></strong><p></p></div>
+        <div class="ombre"></div>${MARQUE}<div class="mots"><span class="mieux-pc"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="16" height="11" rx="1"/><path d="M7 17.5h6M10 14v3.5"/></svg>Meilleur sur ordinateur</span><strong></strong><p></p></div>
       </div></div>`.repeat(2)}
     </div>
     <p class="sr" aria-live="polite" id="m-annonce"></p>
@@ -108,6 +108,7 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
     const e = liste[id];
     c.el.style.setProperty("--c", e.couleur);
     for (const g of c.el.querySelectorAll(".geant")) g.textContent = num(id);
+    c.el.querySelector(".mieux-pc").hidden = !e.mieuxSurPC;
     c.el.querySelector("strong").textContent = e.titre;
     c.el.querySelector("p").textContent = e.resume;
     return c;
@@ -184,7 +185,7 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
     // Arrêt : on lance l'aperçu.
     if (B == null && !tir && molette.repos && A != null) {
       calme += dt;
-      if (calme > ATTENTE && vivant !== A) { allumer(A); $("m-annonce").textContent = `${num(A)}, ${liste[A].titre}. ${liste[A].resume}`; }
+      if (calme > ATTENTE && vivant !== A) { allumer(A); $("m-annonce").textContent = `${num(A)}, ${liste[A].titre}. ${liste[A].resume}${liste[A].mieuxSurPC ? " Meilleur sur ordinateur." : ""}`; }
     } else calme = 0;
     // Un aperçu garde sa vitesse même à 30 images par seconde, sauf si son calcul est trop lourd pour être doublé :
     // mieux vaut alors un aperçu un peu lent qu'un accueil qui rame.

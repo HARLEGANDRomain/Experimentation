@@ -89,8 +89,9 @@ addEventListener("keydown", (e) => {
 
 // ---------- Survol et regroupement ----------
 const pointeur = { x: -1, y: -1, dedans: false };
-addEventListener("pointermove", (e) => { pointeur.x = e.clientX; pointeur.y = e.clientY; pointeur.dedans = true; });
-document.addEventListener("pointerleave", () => (pointeur.dedans = false));
+// Au doigt, il n'y a pas de survol : un appui sur une carte la vise, et elle le reste une fois le doigt levé.
+for (const type of ["pointermove", "pointerdown"]) addEventListener(type, (e) => { pointeur.x = e.clientX; pointeur.y = e.clientY; pointeur.dedans = true; });
+document.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") pointeur.dedans = false; });
 let survolee = null, survolDepuis = 0, centre = null, dernierDefilement = 0;
 let amas = []; // [{ carte, dx, dy }] : places autour de la carte centrale
 

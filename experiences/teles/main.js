@@ -6,16 +6,16 @@ import { creerSon } from "./son.js";
 const $ = (id) => document.getElementById(id);
 const canvas = $("scene");
 const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const message = $("allumage"), dire = (t) => { message.textContent = t; message.hidden = false; };
+const { chargement } = window; // écran de chargement commun (commun/chargement.js)
 // Après un plantage de la carte graphique, Chromium refuse la 3D au site pendant deux minutes environ :
 // on réessaie un peu plus longtemps que ça, et on affiche la raison qu'il donne.
 async function ouvrirContexte() {
   let raison = ""; canvas.addEventListener("webglcontextcreationerror", (e) => (raison = e.statusMessage || raison));
   for (const attente of [0, 400, 1200, 2500, 5000, 10000, ...Array(6).fill(20000)]) {
-    if (attente) { dire(`Le navigateur refuse la 3D pour l'instant. Nouvel essai automatique, pendant deux minutes environ.${raison ? ` Raison donnée : ${raison}` : ""}`); await new Promise((r) => setTimeout(r, attente)); }
-    for (const powerPreference of ["high-performance", "default"]) { const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, depth: true, stencil: false, powerPreference }); if (gl) { message.hidden = true; return gl; } }
+    if (attente) { chargement.etape(`Le navigateur refuse la 3D pour l'instant. Nouvel essai automatique, pendant deux minutes environ.${raison ? ` Raison donnée : ${raison}` : ""}`); await new Promise((r) => setTimeout(r, attente)); }
+    for (const powerPreference of ["high-performance", "default"]) { const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, depth: true, stencil: false, powerPreference }); if (gl) return gl; }
   }
-  dire(`Le navigateur refuse la 3D sur cette page. Ferme complètement le navigateur ou l'application, puis rouvre la page.${raison ? ` Raison donnée : ${raison}` : ""}`);
+  chargement.echec(`Le navigateur refuse la 3D sur cette page. Ferme complètement le navigateur ou l'application, puis rouvre la page.${raison ? ` Raison donnée : ${raison}` : ""}`);
   return null;
 }
 const contexte = await ouvrirContexte();
@@ -25,6 +25,7 @@ renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 await Promise.race([document.fonts.load("26px VT323"), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
 
+await chargement.etape("Montage des télés", 0.25);
 const S = creerScene(renderer), son = creerSon();
 const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 60);
 
@@ -81,8 +82,8 @@ addEventListener("keydown", (e) => {
 const virgule = (x, d = 1) => x.toFixed(d).replace(".", ",");
 function curseur(id, fn, format) { const el = $(id), maj = () => { fn(+el.value); $(id + "-val").textContent = format(+el.value); }; el.addEventListener("input", maj); maj(); }
 function interrupteur(id, fn) { $(id).addEventListener("click", (e) => { const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); fn(on); }); }
-const voile = $("voile");
 const graines = [...AMAS.keys()]; let rangAmas = 0;
+await chargement.etape("Branchement des câbles", 0.4);
 S.nouvelAmas(graines[0]);
 // Les câbles sont retracés une fois le curseur relâché ou immobile (calcul d'une fraction de seconde)
 let attente = 0, pret = false;
@@ -108,7 +109,7 @@ interrupteur("son", (on) => son.regler(on));
 interrupteur("zapping", (on) => (S.P.zapping = on));
 interrupteur("etrange", (on) => (S.P.etrange = on));
 $("changer").addEventListener("click", () => { S.toutChanger(); son.parasite(); });
-$("amas").addEventListener("click", () => { clearTimeout(attente); voile.classList.add("plein"); setTimeout(() => { S.nouvelAmas(graines[(rangAmas = (rangAmas + 1) % graines.length)]); voile.classList.remove("plein"); }, 380); });
+$("amas").addEventListener("click", () => { clearTimeout(attente); chargement.ouvrir("Branchement des câbles"); setTimeout(() => { S.nouvelAmas(graines[(rangAmas = (rangAmas + 1) % graines.length)]); chargement.fini(); }, 380); });
 $("replier").addEventListener("click", (e) => { const r = $("panneau").classList.toggle("replie"); e.currentTarget.setAttribute("aria-expanded", String(!r)); });
 
 // L'interface s'efface quand on ne touche à rien : il ne reste que les télés
@@ -152,14 +153,14 @@ function boucle(t) {
   }
 }
 window.__teles = { S, vue, camera, renderer, avancer, placerCamera, pause: location.hash === "#pause", image(n = 1) { for (let i = 0; i < n; i++) avancer(); placerCamera(temps); S.dessiner(camera, true); } };
-// Allumage : message si c'est long, et la raison si ça échoue
-renderer.debug.onShaderError = (gl, prog, vs, fs) => { const l = [gl.getProgramInfoLog(prog), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)].filter(Boolean).join(" ").trim().slice(0, 400); console.error("Shader refusé :", l); voile.classList.add("plein"); dire(`La carte graphique a refusé un effet. ${l}`); };
-canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); window.__teles.pause = true; voile.classList.add("plein"); dire("La carte graphique s'est interrompue. Recharge la page pour rallumer les télés."); });
-const lent0 = setTimeout(() => (message.hidden = false), 1200);
+// Allumage : la raison s'affiche si ça échoue
+renderer.debug.onShaderError = (gl, prog, vs, fs) => { const l = [gl.getProgramInfoLog(prog), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)].filter(Boolean).join(" ").trim().slice(0, 400); console.error("Shader refusé :", l); chargement.echec(`La carte graphique a refusé un effet. ${l}`); };
+canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); window.__teles.pause = true; chargement.echec("La carte graphique s'est interrompue. Recharge la page pour rallumer les télés."); });
 placerCamera(0);
 try {
-  await S.preparer(camera, (n, total) => { message.textContent = `Allumage des télés, ${n} / ${total}`; });
-  clearTimeout(lent0); message.hidden = true; voile.classList.remove("plein"); dernier = performance.now();
+  await chargement.etape("Allumage des télés", 0.6);
+  await S.preparer(camera, (n, total) => chargement.etape("Allumage des télés", 0.6 + 0.4 * n / total));
+  chargement.fini(); dernier = performance.now();
   requestAnimationFrame(boucle);
   S.preparerSuite().then(() => (window.__teles.pret = true));
-} catch (e) { clearTimeout(lent0); dire(`La scène n'a pas pu démarrer. ${e.message}`); throw e; }
+} catch (e) { chargement.echec(`La scène n'a pas pu démarrer. ${e.message}`); throw e; }

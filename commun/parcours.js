@@ -86,6 +86,35 @@ if (titre && ici >= 0) {
     panneau.hidden = true; annuler1(image); geler(false);
     bouton.setAttribute("aria-expanded", "false"); bouton.focus({ preventScroll: true });
   }
+  // ---------- Expérience meilleure sur ordinateur ----------
+  // Sans souris (ou dans une fenêtre très étroite), on prévient à l'entrée, une fois par visite, et on laisse le choix.
+  const raison = liste[ici].mieuxSurPC, cleAvis = `mieux-pc-${liste[ici].slug}`;
+  let vu = false;
+  try { vu = sessionStorage.getItem(cleAvis) === "1"; } catch {}
+  if (raison && !vu && window.matchMedia("(hover: none), (max-width: 759px)").matches) prevenir();
+  function prevenir() {
+    const avis = document.createElement("dialog");
+    avis.className = "avis-pc";
+    avis.setAttribute("aria-labelledby", "avis-pc-titre"); avis.setAttribute("aria-describedby", "avis-pc-texte");
+    avis.innerHTML = `<svg width="72" height="66" viewBox="0 0 72 66" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h64v42H4zM20 62h32M36 46v16"/><path d="M30 14l16 12-7 1.5-3 7z" fill="currentColor" stroke="none"/></svg>
+      <h2 id="avis-pc-titre">Meilleur sur ordinateur</h2><p id="avis-pc-texte"></p>
+      <button type="button" class="avis-autre">Autre expérience</button><button type="button" class="avis-rester">Voir quand même</button>`;
+    avis.querySelector("p").textContent = raison;
+    for (const type of ["pointerdown", "pointermove", "pointerup", "wheel", "keydown", "touchstart", "touchmove", "mousedown", "click"]) avis.addEventListener(type, (ev) => ev.stopPropagation());
+    document.body.append(avis);
+    let suite = null;
+    avis.addEventListener("close", () => {
+      try { sessionStorage.setItem(cleAvis, "1"); } catch {}
+      avis.remove(); geler(false); suite?.();
+    });
+    avis.querySelector(".avis-rester").addEventListener("click", () => avis.close());
+    avis.querySelector(".avis-autre").addEventListener("click", () => {
+      suite = TELEPHONE.matches ? ouvrir : () => (location.href = titre.querySelector("a").href);
+      avis.close();
+    });
+    avis.showModal(); geler(true);
+  }
+
   function aller() {
     const i = molette.index();
     if (i === ici) { fermer(); return; }

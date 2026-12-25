@@ -1,0 +1,24 @@
+/* Écran de chargement des expériences longues à démarrer (voir chargement.js).
+   Le fond cache la scène tout de suite ; le texte et la barre n'arrivent qu'après un quart de seconde,
+   pour ne pas clignoter quand tout est déjà prêt. Seuls transform et opacity bougent : ces animations
+   continuent même quand la page est occupée à calculer. */
+.chargement {
+  --encre: var(--accent); --piste: rgba(255, 255, 255, .16); --texte-chargement: var(--texte);
+  position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: 24px;
+  background: var(--fond); color: var(--texte-chargement); opacity: 0; pointer-events: none; transition: opacity .45s ease;
+}
+.chargement[hidden] { display: none; }
+.chargement.plein { opacity: 1; transition-duration: .25s; }
+.chargement-corps { width: min(340px, 80vw); animation: chargement-arrive .25s ease .25s both; }
+.chargement-tete { display: flex; align-items: baseline; justify-content: space-between; font: italic 900 38px/1 var(--police-titre); text-transform: uppercase; letter-spacing: -.01em; }
+.chargement-tete output { font-size: 26px; font-variant-numeric: tabular-nums; color: var(--encre); }
+.chargement-barre { height: 8px; margin: 12px 0 11px; overflow: hidden; background: var(--piste); clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.chargement-barre i { display: block; height: 100%; background: var(--encre); transform-origin: 0 50%; transition: transform .3s ease; }
+/* Durée inconnue : un morceau de barre passe en boucle */
+.chargement.inconnu .chargement-barre i { width: 38%; animation: chargement-passe 1.15s cubic-bezier(.5, .1, .5, .9) infinite; }
+.chargement p { margin: 0; min-height: 1.4em; font: 500 15px/1.4 var(--police); }
+.chargement.arret .chargement-tete output, .chargement.arret .chargement-barre { display: none; }
+.chargement.arret .chargement-corps { width: min(520px, 86vw); }
+.chargement.arret p { margin-top: 12px; pointer-events: auto; user-select: text; -webkit-user-select: text; }
+@keyframes chargement-arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes chargement-passe { from { transform: translateX(-100%); } to { transform: translateX(264%); } }

@@ -10,6 +10,7 @@ const canvasFond = $("fond"), canvasObjets = $("objets"), canvasBlob = $("blob")
 const P = { ...PARAMS_DEFAUT, portee: 420 };
 const etat = { outil: "blob", pinceau: 14, pause: false, mode: "veines", eclat: 1, acceleration: 2, odeur: false, finesse: null, L: 1, H: 1, dpr: 1, k: 1, situation: "spore", graine: 1 };
 
+await chargement.etape("Préparation du blob", 0.4);
 const sim = creerPhysarum(canvasBlob);
 const objets = new Objets(canvasObjets);
 if (!sim) $("erreur").hidden = false;
@@ -314,3 +315,4 @@ majPause();
 choisirOutil("blob");
 chargerSituation("spore");
 requestAnimationFrame(boucle);
+chargement.fini();

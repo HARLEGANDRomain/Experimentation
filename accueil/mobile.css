@@ -44,6 +44,12 @@
   .monde.ouvert .mots p { color: #dcded8; transition: color .35s ease; }
   .monde .vif .bandeau { width: 130%; left: -15%; }
 
+  .monde .mots .mieux-pc {
+    display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px -2px; padding: 8px 18px 8px 14px; background: #0b0b0e; color: var(--c);
+    font: 700 15px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .05em; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  }
+  .monde .mots .mieux-pc[hidden] { display: none; }
+
   .console {
     position: relative; z-index: 3; background: #0b0b0e;
     padding: 12px max(16px, env(safe-area-inset-right)) max(14px, calc(env(safe-area-inset-bottom) + 6px)) max(16px, env(safe-area-inset-left));

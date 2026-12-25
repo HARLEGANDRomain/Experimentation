@@ -3,6 +3,8 @@
 // puis ajouter une entrée ici. La page d'accueil se met à jour toute seule.
 // couleur : teinte (accent de la carte, de l'accueil et de la page de l'expérience). mots : mots du bandeau qui défile.
 // type : clé d'un des types ci-dessous (ou une liste de clés), qui sert aux filtres de l'accueil.
+// mieuxSurPC : à remplir si l'expérience perd son intérêt au doigt. La phrase dit pourquoi : elle s'affiche à l'entrée de
+// l'expérience sur téléphone, et une étiquette « Meilleur sur ordinateur » prévient dès l'accueil.
 // L'aperçu animé se branche dans accueil/apercus.js.
 
 // Types de projets. Pour en ajouter un : une entrée ici (nom affiché + icône SVG 20×20 tracée
@@ -161,6 +163,7 @@ export const experiences = [
     slug: "bento",
     type: "navigation",
     titre: "Grille bento",
+    mieuxSurPC: "Ici, tout se joue au survol de la souris : la carte visée s'agrandit et les autres se tassent autour. Au doigt, il ne reste qu'une pile de cartes.",
     resume: "Six projets dans une grille à tailles mêlées : après un survol maintenu, la carte visée s'agrandit et les autres se tassent.",
     date: "2026-12-14",
     tags: ["navigation", "grille", "survol"],

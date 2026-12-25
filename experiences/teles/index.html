@@ -21,10 +21,7 @@
     html, body { height: 100%; overflow: hidden; }
     body { background: #f4f4f2; touch-action: none; user-select: none; -webkit-user-select: none; }
     canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
-    #voile { position: fixed; inset: 0; z-index: 2; background: #f8f8f6; opacity: 0; pointer-events: none; transition: opacity .9s ease; }
-    #allumage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; width: min(520px, 86vw); text-align: center; color: #0b0b0e; font: 600 17px/1.4 var(--police-titre); letter-spacing: .04em; }
     [hidden] { display: none !important; }
-    #voile.plein { opacity: 1; transition-duration: .3s; }
 
     .titre { position: fixed; top: max(16px, env(safe-area-inset-top)); left: 16px; z-index: 3; display: flex; gap: 14px; pointer-events: none; }
     .titre a { pointer-events: auto; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
@@ -56,15 +53,17 @@
   <link rel="stylesheet" href="../../commun/experience.css">
   <link rel="stylesheet" href="../../commun/molette.css">
   <link rel="stylesheet" href="../../commun/parcours.css">
+  <link rel="stylesheet" href="../../commun/chargement.css">
   <style>
     /* Page blanche : titre et lien de retour passent à l'encre noire */
     body .titre a { background: #0b0b0e; color: var(--accent); }
     body .titre h1 { color: #0b0b0e; text-shadow: none; }
     body .titre h1::before { -webkit-text-stroke-color: #0b0b0e; }
     body .titre a:focus-visible { outline-color: #0b0b0e; }
+    .chargement { --encre: #0b0b0e; --piste: rgba(0, 0, 0, .12); --texte-chargement: #0b0b0e; background: #f8f8f6; transition-duration: .9s; }
     /* Fond sombre : on revient à l'habillage commun du site */
-    .sombre body, .sombre #voile { background: #08080a; }
-    .sombre #allumage { color: var(--accent); }
+    .sombre body, .sombre .chargement { background: #08080a; }
+    .sombre .chargement { --encre: var(--accent); --piste: rgba(255, 255, 255, .16); --texte-chargement: var(--texte); }
     .sombre body .titre a { background: var(--accent); color: #0b0b0e; }
     .sombre body .titre h1 { color: #fff; }
     .sombre body .titre h1::before { -webkit-text-stroke-color: var(--accent); }
@@ -73,16 +72,8 @@
   <script>try { if (localStorage.getItem("teles-fond") === "sombre") document.documentElement.classList.add("sombre"); } catch {}</script>
 </head>
 <body>
+  <script src="../../commun/chargement.js"></script>
   <canvas id="scene" aria-label="Une grappe de télés cathodiques allumées, pendue par ses câbles dans un vide blanc"></canvas>
-  <div id="voile" class="plein"><p id="allumage" role="status" hidden>Allumage des télés</p></div>
-  <script>
-    // Si un fichier manque ou si la 3D refuse de démarrer, on le dit au lieu de laisser une page blanche
-    addEventListener("error", (e) => {
-      const p = document.getElementById("allumage"), v = document.getElementById("voile");
-      if (!v.classList.contains("plein") || (e.target !== window && e.target.tagName !== "SCRIPT") || (e.target.src && !e.target.src.includes("main.js"))) return;
-      p.textContent = "La scène n'a pas pu démarrer. " + (e.message || "Un fichier n'a pas été chargé : vérifie la connexion ou un bloqueur, puis recharge la page."); p.hidden = false;
-    }, true);
-  </script>
 
   <header class="titre">
     <a href="../../index.html"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7H2M6 3L2 7l4 4"/></svg>Expérimentations</a>
