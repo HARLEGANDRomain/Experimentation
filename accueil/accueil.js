@@ -1,18 +1,20 @@
 import { experiences, types } from "../experiences.js";
 import { creerApercu } from "./apercus.js";
 import { creerGrille } from "./grille.js";
+import { creerMobile } from "./mobile.js";
+import { TELEPHONE } from "../commun/ecran.js";
 
 const $ = (id) => document.getElementById(id);
 const liste = [...experiences].sort((a, b) => a.date.localeCompare(b.date));
 const num = (i) => String(i + 1).padStart(2, "0");
-const mobile = () => window.matchMedia("(max-width: 860px)").matches;
+const mobile = () => TELEPHONE.matches;
 const dateFr = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 // ---------- Bandeau qui défile sur la scène ----------
 // Quatre lignes de mots propres à l'expérience choisie (numéro, titre, tags, mots-clés), dans un ordre différent par ligne.
-function remplirBandeau(e, i) {
+function remplirBandeau(e, i, bandeau = $("defile")) {
   const mots = [num(i), e.titre, ...e.tags, ...(e.mots || [])];
-  $("defile").querySelectorAll("span").forEach((span, k) => {
+  bandeau.querySelectorAll("span").forEach((span, k) => {
     const d = (k * 3) % mots.length, ligne = [...mots.slice(d), ...mots.slice(0, d)];
     span.textContent = (ligne.join("  /  ") + "  /  ").repeat(4);
   });
@@ -297,7 +299,7 @@ function lien(e) { return `experiences/${e.slug}/index.html`; }
 
 // ---------- Fiche ----------
 const fiche = $("fiche");
-function remplirFiche(i) {
+function remplirFiche(i, fiche = $("fiche")) {
   const e = liste[i];
   if (fictifs.has(i)) {
     const f = fictifs.get(i);
@@ -352,7 +354,6 @@ function choisir(i, sansEffet) {
   $("puces").innerHTML = "";
   for (const t of e.tags) { const s = document.createElement("span"); s.textContent = t; $("puces").append(s); }
   $("lancer").href = lien(e);
-  if (mobile()) remplirFiche(i);
   try { localStorage.setItem("experience-choisie", e.slug); } catch {}
   if (!sansEffet) {
     const b = $("balayage"); b.classList.remove("actif"); void b.offsetWidth; b.classList.add("actif");
@@ -361,6 +362,7 @@ function choisir(i, sansEffet) {
 }
 
 function brancher(e) {
+  if (mobile()) { apercu = null; return; } // sur téléphone, accueil/mobile.js gère son propre aperçu
   apercu = creerApercu(e.slug, canvas, fondApercu);
   if (apercu) taille();
   else for (const c of [canvas, fondApercu]) c.getContext("2d").clearRect(0, 0, c.width, c.height);
@@ -384,6 +386,38 @@ if (grille) {
   if (retour && liste[retour.k] && grille.contient(retour.k)) { grille.centrer(retour.centre); grille.focaliserEntree(retour.k); }
   else grille.debut();
 }
+// ---------- Accueil sur téléphone ----------
+// Même liste, mêmes filtres, mais une autre interface (accueil/mobile.js). On passe de l'une à l'autre
+// si la fenêtre change de taille, en gardant l'expérience choisie et le filtre.
+let vue = null;
+function basculer() {
+  if (!liste.length) return;
+  if (mobile()) {
+    apercu = null;
+    vue ??= creerMobile({
+      racine: $("mobile"), liste, num, filtres, svgIcone, ouvrir,
+      idsPour: (cle) => entreesPour(cle).filter((en) => en.dispo).map((en) => en.id),
+      motsBandeau: (i, bandeau) => remplirBandeau(liste[i], i, bandeau),
+      remplirDetails: (el, i) => remplirFiche(i, el),
+      choisi: (i) => { try { localStorage.setItem("experience-choisie", liste[i].slug); } catch {} },
+    });
+    vue.montrer(courant, filtre);
+  } else if (vue) {
+    const k = vue.courant;
+    vue.cacher();
+    filtrer(vue.filtre);
+    if (k !== courant) choisir(k, true); else brancher(liste[k]);
+    document.body.style.setProperty("--sel", liste[k].couleur || "var(--accent)");
+  }
+}
+TELEPHONE.addEventListener("change", basculer);
+if (mobile()) {
+  // Derrière le message d'entrée, la molette attend : elle arrive en roulant une fois qu'il est fermé.
+  basculer();
+  const avert = $("avertissement");
+  if (avert?.open) avert.addEventListener("close", () => { if (mobile()) vue?.montrer(vue.courant, vue.filtre); }, { once: true });
+}
+
 // Page restaurée depuis le cache du navigateur : on oublie un éventuel geste en cours.
 window.addEventListener("pageshow", (ev) => { if (ev.persisted) { grille?.relacher(); try { sessionStorage.removeItem("accueil-retour"); } catch {} } });
 
@@ -395,9 +429,11 @@ function boucle(now) {
   reserve += Math.min(0.25, (now - dernier) / 1000);
   dernier = now;
   if (reserve < PAS - 0.002) return;
+  const tel = vue && mobile();
   let n = 0;
-  while (reserve >= PAS - 0.002 && n < 2) { if (apercu && !document.hidden) apercu.pas(PAS); grille?.pas(PAS); reserve -= PAS; n++; }
+  while (reserve >= PAS - 0.002 && n < 2) { if (apercu && !document.hidden) apercu.pas(PAS); if (tel) vue.pas(PAS); else grille?.pas(PAS); reserve -= PAS; n++; }
   if (reserve > PAS || reserve < 0) reserve = 0;
+  if (tel) { vue.dessiner(); return; }
   if (apercu) apercu.dessiner();
   grille?.dessiner();
 }

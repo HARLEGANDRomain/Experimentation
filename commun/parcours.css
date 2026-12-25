@@ -1,0 +1,34 @@
+/* En-tête des expériences sur téléphone et panneau pour changer d'expérience (voir parcours.js). */
+.parcours, .parcours-ouvrir { display: none; }
+@media (max-width: 860px), (max-height: 520px) and (hover: none) {
+  body .titre { right: 16px; flex-wrap: nowrap; align-items: center; gap: 12px; }
+  body .titre a { flex: none; width: 54px; height: 44px; padding: 0 8px 0 0; gap: 0; justify-content: center; font-size: 0; }
+  body .titre a svg { width: 20px; height: 20px; }
+  body .titre a:hover { transform: none; }
+  body .titre h1 { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: clamp(17px, 5.5vw, 32px); line-height: 44px; padding-right: .1em; pointer-events: auto; cursor: pointer; }
+  body .parcours-ouvrir {
+    flex: none; margin-left: auto; width: 60px; height: 44px; padding: 0; border: 0; cursor: pointer; pointer-events: auto; display: grid; place-items: center;
+    background: #0b0b0e; color: #f3f4f0; clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+  }
+  body .parcours-ouvrir:active { background: #2a2a32; }
+  body .aide { display: none; }
+
+  .parcours:not([hidden]) { display: block; }
+  .parcours { position: fixed; inset: 0; z-index: 60; color: #f3f4f0; user-select: none; -webkit-user-select: none; }
+  .parcours-voile { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(8,8,11,.9) 20%, rgba(8,8,11,.25)); animation: parcours-voile .25s ease; }
+  .parcours-console {
+    position: absolute; left: 0; right: 0; bottom: 0; background: #0b0b0e; border-top: 5px solid var(--c); transition: border-color .25s ease;
+    padding: 20px 20px max(14px, calc(env(safe-area-inset-bottom) + 6px)); display: grid; animation: parcours-monte .32s cubic-bezier(.2,.9,.3,1);
+  }
+  .parcours strong { display: block; font: italic 900 clamp(38px, 12.5vw, 64px)/.88 var(--police-titre); text-transform: uppercase; letter-spacing: -.01em; white-space: nowrap; }
+  .parcours p { margin: 10px 0 16px; min-height: 5.6em; font-size: 15.5px; line-height: 1.4; color: #c4c7c0; }
+  .parcours-aller {
+    height: 56px; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--c); color: #0b0b0e;
+    font: italic 800 25px/1 var(--police-titre); text-transform: uppercase; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); transition: background .25s ease;
+  }
+  .parcours-aller:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+  .parcours-molette { margin: 12px -20px 0; }
+  @keyframes parcours-voile { from { opacity: 0; } }
+  @keyframes parcours-monte { from { transform: translateY(100%); } }
+}
+@media (max-height: 520px) and (hover: none) { .parcours p { min-height: 0; } }

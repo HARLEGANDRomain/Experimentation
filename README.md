@@ -19,7 +19,11 @@ accueil/accueil.js      Contenu des cartes, fiche, aperçu choisi, boucle à 60 
 accueil/avertissement.js  Message à l'entrée du site (texte dans index.html), une fois par visite
 accueil/grille.js       Grille inclinée à 3 colonnes qui boucle (molette, glisser, clavier)
 commun/fond.js          Fond neutre commun (trame, lueur dans la teinte de l'expérience)
+accueil/mobile.js, .css  Accueil sur téléphone : une expérience par écran, coupe penchée, molette sous le pouce
 accueil/apercus.js      Aperçus en direct, qui réutilisent les simulations des expériences
+commun/molette.js, .css  Molette d'onglets penchés (accueil sur téléphone et menu des expériences)
+commun/parcours.js, .css  En-tête des expériences sur téléphone, et passage de l'une à l'autre sans revenir à l'accueil
+commun/ecran.js         Condition « téléphone », à garder identique dans les fichiers CSS qui la reprennent
 experiences.js          Registre des expérimentations (titre, résumé, tags, couleur, fiche)
 commun/base.css         Couleurs et polices partagées
 commun/experience.css   Habillage commun des pages d'expérience (boutons, panneaux, curseurs)
@@ -31,6 +35,8 @@ experiences/<slug>/     Une expérimentation = un dossier avec son index.html
 
 1. Créer `experiences/<slug>/index.html` (lier `../../commun/base.css` et mettre un lien retour vers `../../index.html`).
 2. Lier aussi `../../commun/experience.css` après le style de la page, et `../../commun/experience.js`.
+   Pour la navigation sur téléphone : `../../commun/molette.css` et `../../commun/parcours.css` juste après `experience.css`,
+   `../../commun/parcours.js` après `main.js`, et la balise `<style>` avec `@view-transition` en tête de page (la copier d'une autre expérience).
 3. Ajouter une entrée dans `experiences.js` (slug, titre, résumé, date, tags, couleur, fiche, dégradé de vignette, type).
    `type` est une clé de `types` (en haut d'`experiences.js`) ou une liste de clés : il sert aux filtres de l'accueil.
    Nouveau type (ex. jeu) : ajouter une entrée dans `types` (nom + icône SVG 20×20 en currentColor). Chaque type devient un onglet de filtre (sous « Sélection »), même sans projet : ses 20 emplacements sont alors des places verrouillées à son icône.

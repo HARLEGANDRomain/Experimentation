@@ -38,3 +38,15 @@ button, input, select { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Sur téléphone, changer de page est une coupe penchée, comme les passages de l'accueil.
+   Elle s'active par la petite balise <style> en tête de chaque page (avec @view-transition), trop tard si elle
+   était ici. Les navigateurs qui ne connaissent pas ces transitions changent simplement de page. */
+@media (max-width: 860px) and (prefers-reduced-motion: no-preference), (max-height: 520px) and (hover: none) and (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: coupe .42s cubic-bezier(.65, 0, .2, 1) both; mix-blend-mode: normal; }
+  @keyframes coupe {
+    from { clip-path: polygon(130% 0, 130% 0, 130% 100%, 100% 100%); }
+    to { clip-path: polygon(0 0, 130% 0, 130% 100%, -30% 100%); }
+  }
+}

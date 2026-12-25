@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>@media (max-width: 860px), (max-height: 520px) and (hover: none) { @view-transition { navigation: auto; } }</style>
   <title>Expérimentations</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet">
@@ -14,7 +15,7 @@
        COLOUR noir profond, citron électrique, teinte propre à chaque carte
        TYPE Barlow Condensed italique très grasse + Barlow
        LAYOUT ordinateur : scène plein écran, titre en bas à gauche, barre penchée à droite ;
-              téléphone : scène en haut, titre dessus, ruban de cartes penché dessous */
+              téléphone : une expérience par écran et une molette sous le pouce (accueil/mobile.css) */
     html, body { height: 100%; }
     body {
       overflow: hidden; --sel: var(--accent);
@@ -245,39 +246,14 @@
     .avertissement .lancer { margin-top: 14px; border: 0; cursor: pointer; }
     .avertissement .lancer:focus-visible { outline: 0; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 
-    /* ---------- Téléphone et tablette ---------- */
-    @media (max-width: 860px) {
-      html, body { height: auto; overflow-x: clip; }
-      body { overflow-y: visible; --barre: 0px; --tuile-l: clamp(132px, 38vw, 190px); --ecart-x: 12px; --ecart-y: 12px; }
-      .scene { position: absolute; height: 70vh; min-height: 480px; }
-      .scene canvas { width: 100%; }
-      .voile { background: linear-gradient(0deg, rgba(11,11,14,1) 0%, rgba(5,5,8,.45) 42%, rgba(5,5,8,0) 62%), linear-gradient(180deg, rgba(5,5,8,.6) 0%, rgba(5,5,8,0) 20%); }
-      .barre-haut { position: absolute; }
-      .barre-haut small { display: none; }
-      .infos { position: relative; left: auto; bottom: auto; width: auto; margin: max(calc(70vh - 290px), 190px) 20px 0; }
-      .infos p { font-size: 15.5px; }
-      .grille { position: relative; top: auto; bottom: auto; right: auto; width: auto; height: 68vh; min-height: 440px; margin-top: 24px; }
-      .grille .fond, .piste { clip-path: none; }
-      .grille .lisere { width: 100%; height: 3px; transform: none; }
-      body { --onglet: 42px; --marge-g: 14px; }
-      .grille-tete { padding-top: 16px; }
-      .grille-tete h2 { font-size: 24px; }
-      .grille-tete { gap: 12px; }
-      .filtre { width: 36px; height: 42px; }
-      .temoin { height: 42px; }
-      .tuile .texte { left: 11px; bottom: 8px; }
-      .tuile .texte b { font-size: 16px; }
-      .tuile .texte small { font-size: 9.5px; letter-spacing: .08em; }
-      .tuile .no { font-size: 18px; top: 6px; right: 10px; }
-      .tuile.verrou .texte b { font-size: 14px; }
-      .fiche { position: relative; width: auto; opacity: 1; transform: none; margin: 28px 20px 0; pointer-events: auto; }
-    }
     @media (max-width: 560px) {
       .avertissement .corps { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 22px 32px; }
       .avertissement .panneau { width: 64px; }
       .avertissement p { font-size: 16px; }
     }
   </style>
+  <link rel="stylesheet" href="commun/molette.css">
+  <link rel="stylesheet" href="accueil/mobile.css">
 </head>
 <body>
   <dialog class="avertissement" id="avertissement" aria-labelledby="avert-titre" aria-describedby="avert-texte">
@@ -339,6 +315,9 @@
       <p id="grille-aide" class="sr">Molette ou glisser pour parcourir. Flèches haut et bas au clavier, Entrée pour lancer.</p>
     </header>
   </section>
+
+  <!-- Accueil sur téléphone, rempli par accueil/mobile.js -->
+  <main class="mobile" id="mobile"></main>
 
   <script type="module" src="accueil/accueil.js"></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "257283b81c9744fe99283f1338dbc1dd"}'></script><!-- End Cloudflare Web Analytics -->
