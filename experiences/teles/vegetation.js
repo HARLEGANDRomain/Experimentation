@@ -30,29 +30,31 @@ function fleur(petale, coeur) {
   c.deleteAttribute("uv"); c.setAttribute("color", new THREE.BufferAttribute(a, 3)); c.setAttribute("aH", new THREE.Float32BufferAttribute(new Float32Array(n).fill(1), 1)); l.push(c); return mergeGeometries(l);
 }
 
-export function creerVegetation({ vide, ombre, vp, t, lueur }) {
+export function creerVegetation({ vide, ombre, vp, t, lueur, lueurs }) {
   const quantite = { value: 0 }, vent = { value: 1 }, groupe = new THREE.Group();
-  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexColors: true, uniforms: { vide, ombre, vp, t, quantite, vent, lueur },
+  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexColors: true, uniforms: { vide, ombre, vp, t, quantite, vent, lueur, ...lueurs.uniforms, contre: lueurs.contre },
     vertexShader: /* glsl */ `
       attribute float aH; attribute vec4 aLieu, aForme; attribute vec3 aCoul; // lieu : x, z, cap, rang ; forme : hauteur, largeur, penché, vert (1) ou couleur propre (0)
-      uniform float t, quantite, vent; varying vec3 vC, vN, vW; varying float vH, vF;
+      uniform float t, quantite, vent; varying vec3 vC, vN, vW, vL; varying float vH, vF;
+      ${lueurs.glsl}
       void main(){
         // Chaque pousse sort quand la quantité dépasse son rang : le curseur fait pousser le sol
         float p=smoothstep(aLieu.w-.03,aLieu.w+.12,quantite*1.12); float h=aForme.x*p*(.62+.5*quantite);
         vec3 q=vec3(position.x*aForme.y,position.y*h,position.z*h); float c=cos(aLieu.z), s=sin(aLieu.z), k=aForme.z*aH*aH; q.z+=k*h; q.y-=k*k*h*.35;
         q=vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s); vec3 n=vec3(normal.x*c+normal.z*s,normal.y,normal.z*c-normal.x*s);
         float v=sin(t*1.1+aLieu.x*2.3+aLieu.y*1.7)+.5*sin(t*2.7+aLieu.x*5.+aLieu.z); q.xz+=vec2(.8,.45)*v*.028*vent*aH*aH*h/.3;
-        vec3 w=vec3(aLieu.x,0.,aLieu.y)+q; vW=w; vN=n; vH=aH; vF=aForme.w; vC=color*mix(vec3(1.),aCoul,aForme.w); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); if(p<=0.) gl_Position=vec4(2.,2.,2.,1.);
+        vec3 w=vec3(aLieu.x,0.,aLieu.y)+q; vW=w; vN=n; vH=aH; vF=aForme.w; vC=color*mix(vec3(1.),aCoul,aForme.w); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); vL=vec3(0.); if(nuit>0.&&p>0.) vL=lueurs(w,normalize(vec3(n.x,1.1,n.z)),-1,.45); if(p<=0.) gl_Position=vec4(2.,2.,2.,1.);
       }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vC, vN, vW; varying float vH, vF; uniform sampler2D ombre; uniform mat4 vp; uniform float vide; uniform vec3 lueur;
+      varying vec3 vC, vN, vW, vL; varying float vH, vF; uniform float nuit, contre; uniform sampler2D ombre; uniform mat4 vp; uniform float vide; uniform vec3 lueur;
       void main(){
         vec3 V=normalize(cameraPosition-vW), N=normalize(vN); if(dot(N,V)<0.) N=-N; N=normalize(N+vec3(0.,.55,0.));
         vec4 p=vp*vec4(vW.x,0.,vW.z,1.); float o=texture2D(ombre,p.xy/p.w*.5+.5).r;
         vec3 L=normalize(vec3(.15,.9,.42)); float d=max(0.,dot(N,L)), tr=pow(max(0.,dot(-V,L)*.5+.5),2.)*.35;
         vec3 c=vC*(.50+.62*d+tr*vF)*mix(1.,mix(.30,1.08,smoothstep(0.,.75,vH)),vF); c*=1.-.42*o; c+=vC*lueur*o*vH*.35;
         // Loin des télés, les derniers brins pâlissent un peu dans la brume blanche
-        float r=length(vW.xz); c=mix(c,vec3(.80),smoothstep(1.5,3.4,r)*.42); gl_FragColor=vec4(c*vide,1.);
+        float r=length(vW.xz); c=mix(c,vec3(.80),smoothstep(1.5,3.4,r)*.42);
+        if(nuit>0.){ vec3 s=vC*(vL*(20.+45.*vH)+contre*vec3(.10,.14,.20)*(.2+.8*vH)*(1.-.6*o)+.004)*smoothstep(4.2,1.4,r); c=mix(c,s,nuit); } gl_FragColor=vec4(c*vide,1.);
         #include <colorspace_fragment>
       }` });
 

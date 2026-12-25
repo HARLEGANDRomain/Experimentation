@@ -7,7 +7,7 @@ export const LC = 320, HC = 240, COLS = 4;
 const COMMUN = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
-uniform float t; uniform vec2 souris; uniform sampler2D textes, surveillance; uniform vec2 tuile;
+uniform float t; uniform vec2 souris; uniform sampler2D textes, surveillance; uniform vec2 tuile; uniform float nuit;
 float h1(float n){ return fract(sin(n)*43758.5453); }
 float h2(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float bruit(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
@@ -46,7 +46,7 @@ vec3 canal(vec2 uv){ vec2 q=(uv-.5)*vec2(2.66,2.); vec2 r=clamp(souris,-1.,1.)*v
   o*=1.-.55*smoothstep(.22,.0,haut-q.y); float dedans=smoothstep(0.,.02,haut-q.y)*smoothstep(0.,.02,q.y-bas)*step(abs(q.x),1.12);
   col=mix(col,vec3(o),dedans); float cils=smoothstep(.05,.0,abs(q.y-haut))*step(abs(q.x),1.05); col*=1.-.85*cils; return col*vec3(.88,1.,.94)*1.05; }` },
   { nom: "Surveillance", glsl: `
-vec3 canal(vec2 uv){ vec2 p=(floor(uv*vec2(320.,240.))+.5)/vec2(320.,240.); vec3 s=textureLod(surveillance,p,0.).rgb; float l=pow(clamp(dot(s,vec3(.3,.59,.11)),0.,1.),1./2.2); l=.04+.8*l; l+=(h2(p*400.+floor(t*12.))-.5)*.1;
+vec3 canal(vec2 uv){ vec2 p=(floor(uv*vec2(320.,240.))+.5)/vec2(320.,240.); vec3 s=textureLod(surveillance,p,0.).rgb; float l=pow(clamp(dot(s,vec3(.3,.59,.11)),0.,1.),1./2.2); l=.04+min(.95,l*(.8+1.6*nuit)); l+=(h2(p*400.+floor(t*12.))-.5)*.1;
   vec3 c=vec3(l)*vec3(.9,1.,.97); vec4 x=texte(uv); return mix(c,x.rgb,x.a); }` },
   { nom: "Aucun signal", glsl: `
 vec3 canal(vec2 uv){ vec3 c=vec3(.045,.07,.86)*(.96+.04*bruit(vec2(uv.y*40.,t*8.))); vec4 x=texte(uv+vec2((h1(floor(uv.y*120.)+floor(t*24.))-.5)*.003,0.)); return mix(c,x.rgb,x.a); }` },
@@ -131,9 +131,9 @@ export function creerChaines(renderer) {
   const textes = creerTextes(), souris = new THREE.Vector2();
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   quad.frustumCulled = false; scene.add(quad);
-  const temps = { value: 0 };
+  const temps = { value: 0 }, nuit = { value: 0 };
   const mats = CHAINES.map((c, k) => new THREE.ShaderMaterial({
-    uniforms: { t: temps, souris: { value: souris }, textes: { value: textes.tex }, surveillance: { value: surveillance.texture }, tuile: { value: new THREE.Vector2(k % COLS, Math.floor(k / COLS)) } },
+    uniforms: { t: temps, souris: { value: souris }, textes: { value: textes.tex }, surveillance: { value: surveillance.texture }, nuit, tuile: { value: new THREE.Vector2(k % COLS, Math.floor(k / COLS)) } },
     vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }",
     fragmentShader: `${COMMUN}${c.glsl}\nvoid main(){ gl_FragColor=vec4(clamp(canal(vUv),0.,1.),1.); }`, depthTest: false, depthWrite: false, toneMapped: false,
   }));
@@ -144,7 +144,7 @@ export function creerChaines(renderer) {
   const pretes = CHAINES.map(() => false);
   let seconde = -1, tour = 0;
   return {
-    texture: cible.texture, ambiance: ambiance.texture, surveillance, souris,
+    texture: cible.texture, ambiance: ambiance.texture, surveillance, souris, nuit,
     // Lance la compilation d'une chaîne (k) ou de la réduction (k absent), sans bloquer
     compiler(k) { quad.material = k === undefined ? reduire : mats[k]; const r = renderer.getRenderTarget(); renderer.setRenderTarget(cible); renderer.compile(scene, cam); renderer.setRenderTarget(r); },
     pretes,

@@ -59,7 +59,15 @@
     body .titre h1 { color: #0b0b0e; text-shadow: none; }
     body .titre h1::before { -webkit-text-stroke-color: #0b0b0e; }
     body .titre a:focus-visible { outline-color: #0b0b0e; }
+    /* Fond sombre : on revient à l'habillage commun du site */
+    .sombre body, .sombre #voile { background: #08080a; }
+    .sombre #allumage { color: var(--accent); }
+    .sombre body .titre a { background: var(--accent); color: #0b0b0e; }
+    .sombre body .titre h1 { color: #fff; }
+    .sombre body .titre h1::before { -webkit-text-stroke-color: var(--accent); }
+    .sombre body .titre a:focus-visible { outline-color: var(--accent); }
   </style>
+  <script>try { if (localStorage.getItem("teles-fond") === "sombre") document.documentElement.classList.add("sombre"); } catch {}</script>
 </head>
 <body>
   <canvas id="scene" aria-label="Une grappe de télés cathodiques allumées, pendue par ses câbles dans un vide blanc"></canvas>
@@ -88,6 +96,14 @@
     </div>
     <div class="corps">
       <label class="ligne"><span class="ligne-tete">Nombre de télés <output id="nombre-val">26</output></span><input type="range" id="nombre" min="5" max="30" step="1" value="26"></label>
+      <div class="ligne">
+        <span class="ligne-tete">Fond</span>
+        <div class="segments" id="fonds">
+          <button data-fond="clair" aria-pressed="true">Clair</button>
+          <button data-fond="sombre" aria-pressed="false">Sombre</button>
+        </div>
+      </div>
+      <label class="ligne" id="ligne-contre" hidden><span class="ligne-tete">Lumière derrière <output id="contre-val">Aucune</output></span><input type="range" id="contre" min="0" max="100" step="5" value="0"></label>
       <div class="ligne">
         <span class="ligne-tete">Accroche des câbles</span>
         <div class="segments" id="accroches">

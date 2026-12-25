@@ -36,28 +36,29 @@ function brancherSommet(s, uniforms) {
 }
 
 // Matière commune : caoutchouc sombre, tresse tissée, fondu dans le blanc vers le haut
-export function matieresCables(vide, occ, MAX) {
-  const u = { points: { value: null }, lignes: { value: 1 }, vide, spheres: occ, fondu: { value: new THREE.Vector2(4.4, 6.3) } };
+export function matieresCables(vide, occ, MAX, lueurs) {
+  const u = { points: { value: null }, lignes: { value: 1 }, vide, ...lueurs.uniforms, spheres: occ, fondu: { value: new THREE.Vector2(4.4, 6.3) } };
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
   m.onBeforeCompile = (s) => {
     brancherSommet(s, u);
     s.vertexShader = s.vertexShader.replace("#include <fog_vertex>", "vPos=(modelMatrix*vec4(transformed,1.)).xyz; vNor=normalize(mat3(modelMatrix)*objectNormal);").replace("#include <common>", "#include <common>\nvarying vec3 vPos, vNor;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vMotif, vPos, vNor; varying float vHaut; uniform float vide; uniform vec2 fondu; uniform vec4 spheres[${MAX}];`)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vMotif, vPos, vNor; varying float vHaut; uniform float vide; uniform vec2 fondu; uniform vec4 spheres[${MAX}];\n${lueurs.glsl}`)
       .replace("#include <color_fragment>", `#include <color_fragment>
         float fx=fwidth(vMotif.x)*.5; if(vMotif.z>.5){ float a=vMotif.x*1.1, b=vMotif.y*4.; float ch=step(0.,sin(a+b)*sin(a-b)); diffuseColor.rgb*=mix(mix(.55,1.75,ch),1.1,smoothstep(.4,1.4,fx)); }`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=vMotif.z>.5?.85:.46;")
       .replace("#include <aomap_fragment>", `float ao=1.; vec3 nw=normalize(vNor); for(int k=0;k<${MAX};k++){ float r=spheres[k].w; vec3 d=spheres[k].xyz-vPos; float l2=dot(d,d); if(r<=0.||l2>r*r*9.) continue; float l=sqrt(l2); ao*=1.-clamp(.55+.45*dot(nw,d/l),0.,1.)*min(.7,r*r/l2*.5); }
-        reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=mix(ao,1.,.4);`)
-      .replace("#include <opaque_fragment>", "outgoingLight*=vide; outgoingLight=mix(outgoingLight,vec3(.93)*vide,smoothstep(fondu.x,fondu.y,vHaut));\n#include <opaque_fragment>");
+        reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao*ao; reflectedLight.directDiffuse*=mix(ao,1.,.4);
+        if(nuit>0.){ vec3 V=normalize(cameraPosition-vPos); reflectedLight.directDiffuse+=nuit*lueurs(vPos,nw,-1,.25)*diffuseColor.rgb*mix(ao,1.,.5)*34.+nuit*diffuseColor.rgb*.02; reflectedLight.directSpecular+=nuit*lueurs(vPos,reflect(-V,nw),-1,0.)*.45; }`)
+      .replace("#include <opaque_fragment>", "outgoingLight*=vide; outgoingLight=mix(outgoingLight,mix(vec3(.93)*vide,vec3(.003),nuit),smoothstep(fondu.x,fondu.y,vHaut));\n#include <opaque_fragment>");
   };
   const ombre = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   ombre.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + SOMMET).replace("#include <begin_vertex>", "vec3 cP,cN; tube(cP,cN); vec3 transformed=cP; vHaut=0.;"); };
   // Pièces rigides (prises, colliers) : même fondu, sans déformation
   const piece = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
   piece.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { vide, fondu: u.fondu });
+    Object.assign(s.uniforms, { vide, fondu: u.fondu, nuit: lueurs.nuit });
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying float vHaut;").replace("#include <project_vertex>", "#include <project_vertex>\nvec4 wH=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwH=instanceMatrix*wH;\n#endif\nvHaut=(modelMatrix*wH).y;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vHaut; uniform float vide; uniform vec2 fondu;").replace("#include <opaque_fragment>", "outgoingLight*=vide; outgoingLight=mix(outgoingLight,vec3(.93)*vide,smoothstep(fondu.x,fondu.y,vHaut));\n#include <opaque_fragment>");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vHaut; uniform float vide, nuit; uniform vec2 fondu;").replace("#include <opaque_fragment>", "outgoingLight*=vide; outgoingLight=mix(outgoingLight,mix(vec3(.93)*vide,vec3(.003),nuit),smoothstep(fondu.x,fondu.y,vHaut));\n#include <opaque_fragment>");
   };
   return { m, ombre, piece, u };
 }

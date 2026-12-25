@@ -92,6 +92,15 @@ for (const b of document.querySelectorAll("#accroches button")) b.addEventListen
   for (const x of document.querySelectorAll("#accroches button")) x.setAttribute("aria-pressed", String(x === b));
   S.P.accroche = b.dataset.accroche; clearTimeout(attente); attente = setTimeout(() => S.cabler(), 30);
 });
+// Fond clair ou sombre ; le choix est retenu pour la prochaine visite
+const lire = (k) => { try { return localStorage.getItem(k); } catch { return null; } }, retenir = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+function fond(sombre) {
+  S.but.nuit = sombre ? 1 : 0; document.documentElement.classList.toggle("sombre", sombre); $("ligne-contre").hidden = !sombre;
+  for (const x of document.querySelectorAll("#fonds button")) x.setAttribute("aria-pressed", String((x.dataset.fond === "sombre") === sombre));
+}
+for (const b of document.querySelectorAll("#fonds button")) b.addEventListener("click", () => { fond(b.dataset.fond === "sombre"); retenir("teles-fond", b.dataset.fond); });
+fond(lire("teles-fond") === "sombre"); S.lueurs.nuit.value = S.but.nuit;
+curseur("contre", (v) => (S.but.contre = v / 100), (v) => (v ? `${v} %` : "Aucune"));
 curseur("vegetation", (v) => S.vegetation.regler(v / 100), (v) => (v ? `${v} %` : "Aucune"));
 curseur("balancement", (v) => (S.P.balancement = v), (v) => virgule(v));
 curseur("effet", (v) => (S.partages.effet.value = v), (v) => virgule(v));

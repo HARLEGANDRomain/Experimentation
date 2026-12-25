@@ -190,6 +190,8 @@ Seule expérience sans le fond neutre commun, à la demande de Romain : le blanc
   La rotation est celle de la caméra seule, bornée à environ 15° de chaque côté (`AZ_MAX` dans `main.js`) : télés, sol et végétation
   tournent ensemble, et les écrans restent visibles.
   « Étrange » : de temps en temps, tous les écrans montrent un œil qui suit le pointeur.
+- `lueurs.js` : variante sombre. Chaque écran éclaire ses voisines, les câbles, l'herbe et le sol (couleur moyenne de l'image en direct), plus un halo.
+  « Lumière derrière » ajoute un contre-jour, coupé par défaut. Le choix Clair ou Sombre est retenu par le navigateur.
 - Démarrage (`preparer` dans `scene.js`) : les shaders compilent en arrière-plan, la scène d'abord avec de la neige sur les écrans, puis les chaînes une à une.
   Si un fichier manque ou si la carte graphique refuse un effet, la raison s'affiche sur le voile blanc.
 - `son.js` : bourdonnement du secteur et des néons, coupé par défaut.

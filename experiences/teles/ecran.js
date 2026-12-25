@@ -5,12 +5,12 @@ import * as THREE from "three";
 export function materiauEcran(planche, ambiance, partages, graine) {
   return new THREE.ShaderMaterial({
     uniforms: { planche: { value: planche }, ambiance: { value: ambiance }, chaine: { value: new THREE.Vector2() }, graine: { value: graine * 100 }, saut: { value: 0 }, marche: { value: 1 },
-      gain: { value: 0.92 + 0.22 * ((graine * 7.13) % 1) }, usure: { value: (graine * 3.77) % 1 }, t: partages.t, effet: partages.effet, vide: partages.vide },
+      gain: { value: 0.92 + 0.22 * ((graine * 7.13) % 1) }, usure: { value: (graine * 3.77) % 1 }, t: partages.t, effet: partages.effet, vide: partages.vide, nuit: partages.nuit },
     toneMapped: false,
     vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vN=normalize(mat3(modelMatrix)*normal); vV=cameraPosition-w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */ `
       precision highp float; varying vec2 vUv; varying vec3 vN, vV;
-      uniform sampler2D planche, ambiance; uniform vec2 chaine; uniform float graine, saut, marche, gain, usure, t, effet, vide;
+      uniform sampler2D planche, ambiance; uniform vec2 chaine; uniform float graine, saut, marche, gain, usure, t, effet, vide, nuit;
       float h2(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       vec3 lire(vec2 u){ vec2 b=step(0.,u)*step(u,vec2(1.)); return textureLod(planche,(chaine+clamp(u,.004,.996))/4.,0.).rgb*b.x*b.y; }
       void main(){
@@ -44,7 +44,7 @@ export function materiauEcran(planche, ambiance, partages, graine) {
         // Verre : gris-vert éteint, reflet flou de la pièce, plus fort en lumière rasante
         vec3 N=normalize(vN), V=normalize(vV), R=reflect(-V,N); float f=.026+.75*pow(1.-max(0.,dot(N,V)),5.);
         float dome=smoothstep(-.35,.9,R.y); float neon=smoothstep(.10,.03,abs(R.x-.12))*smoothstep(.55,.72,R.y)*smoothstep(1.,.9,R.y);
-        vec3 v=vec3(.010,.0125,.012)+f*vide*(vec3(.35+.65*dome)+neon*3.);
+        vec3 v=vec3(.010,.0125,.012)*(1.-.75*nuit)+f*vide*(1.-.985*nuit)*(vec3(.35+.65*dome)+neon*3.);
         gl_FragColor=vec4(s+v,1.);
         #include <colorspace_fragment>
       }`,
