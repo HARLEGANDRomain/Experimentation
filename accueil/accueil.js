@@ -12,11 +12,11 @@ const dateFr = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long",
 
 // ---------- Bandeau qui défile sur la scène ----------
 // Quatre lignes de mots propres à l'expérience choisie (numéro, titre, tags, mots-clés), dans un ordre différent par ligne.
-function remplirBandeau(e, i, bandeau = $("defile")) {
+function remplirBandeau(e, i, bandeau = $("defile"), tours = 4) {
   const mots = [num(i), e.titre, ...e.tags, ...(e.mots || [])];
   bandeau.querySelectorAll("span").forEach((span, k) => {
     const d = (k * 3) % mots.length, ligne = [...mots.slice(d), ...mots.slice(0, d)];
-    span.textContent = (ligne.join("  /  ") + "  /  ").repeat(4);
+    span.textContent = (ligne.join("  /  ") + "  /  ").repeat(tours);
   });
 }
 
@@ -397,7 +397,7 @@ function basculer() {
     vue ??= creerMobile({
       racine: $("mobile"), liste, num, filtres, svgIcone, ouvrir,
       idsPour: (cle) => entreesPour(cle).filter((en) => en.dispo).map((en) => en.id),
-      motsBandeau: (i, bandeau) => remplirBandeau(liste[i], i, bandeau),
+      motsBandeau: (i, bandeau) => remplirBandeau(liste[i], i, bandeau, 2),
       remplirDetails: (el, i) => remplirFiche(i, el),
       choisi: (i) => { try { localStorage.setItem("experience-choisie", liste[i].slug); } catch {} },
     });

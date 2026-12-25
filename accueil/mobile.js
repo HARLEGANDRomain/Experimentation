@@ -1,3 +1,6 @@
+// Fluidité : pendant un geste, rien n'est redessiné. La coupe, l'ouverture et la molette ne sont que des
+// déplacements et des opacités, que la carte graphique fait seule, et l'aperçu attend que le doigt ait fini.
+//
 // Accueil sur téléphone : une expérience = tout l'écran, et une molette sous le pouce.
 //
 // La scène montre un monde à la fois. Glisser dessus tire une coupe penchée : le monde voisin arrive
@@ -20,7 +23,11 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
   racine.innerHTML = `
     <h1 class="sr">Expérimentations</h1>
     <div class="mondes" aria-hidden="true">
-      ${`<div class="monde"><span class="geant"></span><div class="ombre"></div>${MARQUE}<div class="mots"><strong></strong><p></p></div></div>`.repeat(2)}
+      ${`<div class="monde"><div class="dedans">
+        <div class="aplat"><span class="geant"></span></div>
+        <div class="porte gauche"><div><span class="geant"></span></div></div><div class="porte droite"><div><span class="geant"></span></div></div>
+        <div class="ombre"></div>${MARQUE}<div class="mots"><strong></strong><p></p></div>
+      </div></div>`.repeat(2)}
     </div>
     <p class="sr" aria-live="polite" id="m-annonce"></p>
     <div class="console">
@@ -34,7 +41,7 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
     </div>`;
   const $ = (id) => racine.querySelector("#" + id);
   const mondes = racine.querySelector(".mondes");
-  const couches = [...racine.querySelectorAll(".monde")].map((el) => ({ el, id: null }));
+  const couches = [...racine.querySelectorAll(".monde")].map((el) => ({ el, dedans: el.firstElementChild, id: null, pose: "" }));
 
   let ids = [], filtre = "tout";
   let A = null;                 // expérience affichée
@@ -55,20 +62,39 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
     apercu = null; vivant = null; vif.remove();
     for (const c of couches) c.el.classList.remove("ouvert");
   }
-  function taille() { if (apercu && W > 1) apercu.redimensionner(W, H, Math.min(devicePixelRatio || 1, 2)); }
+  // Finesse de l'aperçu : 1,5 point par pixel suffit sous le titre et l'ombre. Si le téléphone ne suit pas
+  // (moins de 45 images par seconde pendant une seconde), elle passe à 1 pour le reste de la visite.
+  let finesse = 1.5;
+  try { if (sessionStorage.getItem("accueil-finesse") === "1") finesse = 1; } catch {}
+  function taille() { if (apercu && W > 1) apercu.redimensionner(W, H, Math.min(devicePixelRatio || 1, finesse)); }
+  let images = 0, temps = 0, avant = 0;
+  function surveiller() {
+    const t = performance.now(), d = t - avant; avant = t;
+    if (finesse === 1 || d > 250 || (devicePixelRatio || 1) <= 1) return;
+    if (++images < 40) return; // l'ouverture et le démarrage ne comptent pas
+    temps += d;
+    if (images < 100) return;
+    if (temps / 61 > 22) { finesse = 1; try { sessionStorage.setItem("accueil-finesse", "1"); } catch {} taille(); }
+    images = 40; temps = 0;
+  }
   function allumer(id) {
     eteindre();
     vivant = id;
     try { apercu = creerApercu(liste[id].slug, canvas, fond); motsBandeau(id, bandeau); taille(); apercu?.dessiner(); } catch (err) { apercu = null; console.warn("Aperçu indisponible", err); }
     if (!apercu) return;
     const c = couches.find((x) => x.id === id);
-    c.el.querySelector(".geant").after(vif);
+    c.dedans.prepend(vif);
+    images = 0; temps = 0;
     c.el.classList.add("ouvert");
     // L'aplat s'ouvre en deux le long de la pente et laisse voir l'expérience.
     if (!molette.reduit) {
-      const t = (H * TAN) / 2, m = W / 2, bout = W / 2 + t + 2;
-      const fente = (e) => `polygon(${m + t - e}px 0, ${m + t + e}px 0, ${m - t + e}px ${H}px, ${m - t - e}px ${H}px)`;
-      vif.animate([{ clipPath: fente(0) }, { clipPath: fente(bout) }], { duration: 480, easing: "cubic-bezier(.7,0,.2,1)" });
+      const loin = W / 2 + (H * TAN) / 2 + 4;
+      for (const [cote, s] of [["gauche", -1], ["droite", 1]]) {
+        const porte = c.el.querySelector(`.porte.${cote}`);
+        porte.style.display = "block";
+        porte.animate([{ transform: "translateX(0px) skewX(-16deg)" }, { transform: `translateX(${s * loin}px) skewX(-16deg)` }], { duration: 480, easing: "cubic-bezier(.7,0,.2,1)", fill: "forwards" })
+          .finished.then((a) => { porte.style.display = ""; a.cancel(); }, () => {});
+      }
     }
   }
 
@@ -81,7 +107,7 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
     c.id = id;
     const e = liste[id];
     c.el.style.setProperty("--c", e.couleur);
-    c.el.querySelector(".geant").textContent = num(id);
+    for (const g of c.el.querySelectorAll(".geant")) g.textContent = num(id);
     c.el.querySelector("strong").textContent = e.titre;
     c.el.querySelector("p").textContent = e.resume;
     return c;
@@ -89,19 +115,29 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
   function dessinerCoupe() {
     if (A == null) return;
     const a = couche(A, B), b = B == null ? null : couche(B, A);
-    for (const c of couches) c.el.style.visibility = c === a || c === b ? "" : "hidden";
-    a.el.style.zIndex = 1; a.el.style.clipPath = "";
-    if (!b) return;
-    const t = (H * TAN) / 2, R = W + 2 * t + 2;
-    const x = sens > 0 ? W + t - q * (W + 2 * t) : -t + q * (W + 2 * t);
-    const haut = (x + t).toFixed(1), bas = (x - t).toFixed(1);
-    b.el.style.zIndex = 2;
-    b.el.style.clipPath = sens > 0
-      ? `polygon(${haut}px 0, ${R}px 0, ${R}px ${H}px, ${bas}px ${H}px)`
-      : `polygon(${-R}px 0, ${haut}px 0, ${bas}px ${H}px, ${-R}px ${H}px)`;
+    for (const c of couches) poser(c, c === a ? "dessous" : c === b ? "dessus" : "cachee", 0);
+    if (b) {
+      const t = (H * TAN) / 2 + 1;
+      poser(b, "dessus", sens * (1 - q) * (W + 2 * t));
+    }
+  }
+  // Le cadre penché glisse et son contenu glisse en sens inverse : le monde reste immobile, seule la coupe avance.
+  function poser(c, pose, x) {
+    const cle = pose + (pose === "dessus" ? x.toFixed(1) : "");
+    if (c.pose === cle) return;
+    c.pose = cle;
+    const s = c.el.style;
+    s.visibility = pose === "cachee" ? "hidden" : ""; s.zIndex = pose === "dessus" ? 2 : 1;
+    s.transform = pose === "dessus" ? `translate3d(${x.toFixed(1)}px, 0, 0) skewX(-16deg)` : "";
+    c.dedans.style.transform = pose === "dessus" ? `skewX(16deg) translate3d(${(-x).toFixed(1)}px, 0, 0)` : "";
   }
   function arriver(id) {
     A = id; B = null; q = 0; sale = true;
+  }
+  function mesurer() {
+    W = mondes.clientWidth; H = mondes.clientHeight;
+    mondes.style.setProperty("--p", ((H * TAN) / 2 + 1).toFixed(1) + "px"); // débord du cadre penché
+    for (const c of couches) c.pose = "";
   }
   function teinter(id) {
     racine.style.setProperty("--m", liste[id].couleur);
@@ -150,11 +186,17 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
       calme += dt;
       if (calme > ATTENTE && vivant !== A) { allumer(A); choisi(A); $("m-annonce").textContent = `${num(A)}, ${liste[A].titre}. ${liste[A].resume}`; }
     } else calme = 0;
-    if (apercu && !document.hidden) apercu.pas(dt);
+    // Un aperçu garde sa vitesse même à 30 images par seconde, sauf si son calcul est trop lourd pour être doublé :
+    // mieux vaut alors un aperçu un peu lent qu'un accueil qui rame.
+    enPause = B != null || !!tir?.prise || !molette.repos || !$("m-volet").hidden;
+    if (enPause !== etaitEnPause) { etaitEnPause = enPause; vif.classList.toggle("pause", enPause); images = 0; temps = 0; }
+    if (apercu && !enPause && !document.hidden && (!avance || cout < 4)) { const t = performance.now(); avance = true; apercu.pas(dt); cout = performance.now() - t; }
   }
+  let enPause = false, etaitEnPause = false, avance = false, cout = 0;
   function dessiner() {
     if (sale) { sale = false; dessinerCoupe(); }
-    if (apercu && (vivant === A || vivant === B)) apercu.dessiner();
+    if (apercu && avance) { apercu.dessiner(); surveiller(); }
+    avance = false;
     molette.dessiner();
   }
 
@@ -248,7 +290,10 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
     try { localStorage.setItem("accueil-filtre", filtre); } catch {}
   }
 
-  new ResizeObserver(() => { W = mondes.clientWidth; H = mondes.clientHeight; if (W) { taille(); sale = true; } }).observe(mondes);
+  new ResizeObserver(() => {
+    if (W === mondes.clientWidth && H === mondes.clientHeight) return;
+    mesurer(); if (W) { taille(); sale = true; }
+  }).observe(mondes);
 
   return {
     pas, dessiner,
@@ -256,7 +301,7 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
     get courant() { return vise(); },
     // Montre une expérience ; la molette arrive en roulant, pour dire qu'elle se tourne.
     montrer(id, cle) {
-      W = mondes.clientWidth; H = mondes.clientHeight;
+      mesurer();
       tir = null; mode = "suite";
       const k = charger(cle, id, 2.6);
       intro = !molette.repos;

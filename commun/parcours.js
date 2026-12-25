@@ -19,6 +19,22 @@ if (titre && ici >= 0) {
   bouton.innerHTML = `<svg width="26" height="20" viewBox="0 0 26 20" fill="currentColor" aria-hidden="true"><path d="M3 5h4L5 15H1zM10.5 1h7l-3.5 18H7zM21 5h4l-2 10h-4z"/></svg>`;
   titre.append(bouton);
 
+  // Pendant que le panneau est ouvert, l'expérience dessous est en pause : la molette a tout le téléphone pour elle.
+  const image1 = window.requestAnimationFrame.bind(window), annuler1 = window.cancelAnimationFrame.bind(window);
+  const attente = new Map();
+  let gel = false, faux = 0;
+  function geler(oui) {
+    gel = oui;
+    if (oui) {
+      window.requestAnimationFrame = (f) => { if (!gel) return image1(f); attente.set(--faux, f); return faux; };
+      window.cancelAnimationFrame = (id) => { if (!attente.delete(id)) annuler1(id); };
+    } else {
+      const suite = [...attente.values()]; attente.clear();
+      window.requestAnimationFrame = image1;
+      for (const f of suite) image1(f);
+    }
+  }
+
   let panneau = null, molette = null, image = 0;
   const h1 = titre.querySelector("h1");
   h1.addEventListener("click", () => { if (TELEPHONE.matches) ouvrir(); });
@@ -63,10 +79,11 @@ if (titre && ici >= 0) {
     afficher(ici);
     panneau.querySelector(".parcours-molette").focus({ preventScroll: true });
     dernier = performance.now(); reserve = 0;
-    image = requestAnimationFrame(boucle);
+    geler(true);
+    image = image1(boucle);
   }
   function fermer() {
-    panneau.hidden = true; cancelAnimationFrame(image);
+    panneau.hidden = true; annuler1(image); geler(false);
     bouton.setAttribute("aria-expanded", "false"); bouton.focus({ preventScroll: true });
   }
   function aller() {
@@ -81,7 +98,7 @@ if (titre && ici >= 0) {
   const PAS = 1 / 60;
   let dernier = 0, reserve = 0;
   function boucle(t) {
-    image = requestAnimationFrame(boucle);
+    image = image1(boucle);
     reserve = Math.min(3 * PAS, reserve + Math.max(0, t - dernier) / 1000); dernier = t;
     if (reserve < PAS - 0.002) return;
     while (reserve >= PAS - 0.002) { molette.pas(PAS); reserve -= PAS; }

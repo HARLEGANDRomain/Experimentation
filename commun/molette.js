@@ -68,17 +68,25 @@ export function creerMolette(el, { surCran = () => {}, surPrise = () => {} } = {
       const it = items[index(n)];
       if (!t) {
         t = reserve.pop();
-        if (!t) { t = document.createElement("span"); t.className = "cran"; t.setAttribute("aria-hidden", "true"); t.append(document.createElement("b")); }
+        if (!t) { t = document.createElement("span"); t.className = "cran"; t.setAttribute("aria-hidden", "true"); t.innerHTML = "<i></i><i class=\"teinte\"></i><b></b><b class=\"encre\"></b>"; t._p = [...t.children]; }
         crans.set(n, t); el.append(t);
       }
-      if (t._it !== it) { t._it = it; t.style.setProperty("--c", it.couleur); t.firstChild.textContent = it.num; }
+      if (t._it !== it) { t._it = it; t.style.setProperty("--c", it.couleur); t._p[2].textContent = t._p[3].textContent = it.num; }
+      t.style.width = etroit.toFixed(1) + "px";
       const d = n - p, a = Math.abs(d), f = Math.max(0, 1 - a), w = etroit + extra * f;
-      t.style.width = w.toFixed(1) + "px";
-      t.style.transform = `translate3d(${(L / 2 + centreDe(d) - w / 2).toFixed(1)}px, 0, 0) skewX(-16deg)`;
-      t.style.setProperty("--f", f.toFixed(3));
+      t.style.transform = `translate3d(${(L / 2 + centreDe(d) - etroit / 2).toFixed(1)}px, 0, 0)`;
+      // Rien que des transformations et des opacités, et seulement quand elles changent.
       // La teinte bascule vite au passage du centre, pour que le numéro reste toujours lisible.
-      t.style.setProperty("--g", (Math.max(0, Math.min(1, (f - 0.42) / 0.16)) * 100).toFixed(0) + "%");
-      t.style.opacity = Math.max(0.3, 1 - Math.max(0, a - 1) * 0.16).toFixed(2);
+      const g = Math.max(0, Math.min(1, (f - 0.42) / 0.16)).toFixed(2), forme = (w / etroit).toFixed(3), cle = forme + g;
+      if (t._cle !== cle) {
+        t._cle = cle;
+        const [fond, teinte, clair, encre] = t._p;
+        fond.style.transform = teinte.style.transform = `skewX(-16deg) scale(${forme}, ${(0.735 + 0.265 * f).toFixed(3)})`;
+        clair.style.transform = encre.style.transform = `scale(${((1 + 0.75 * f) / 1.75).toFixed(3)})`;
+        teinte.style.opacity = encre.style.opacity = g; clair.style.opacity = 1 - g;
+      }
+      const o = Math.max(0.3, 1 - Math.max(0, a - 1) * 0.16).toFixed(2);
+      if (t._o !== o) t.style.opacity = t._o = o;
     }
     for (const [n, t] of crans) if (!vus.has(n)) { crans.delete(n); t.remove(); reserve.push(t); }
   }
