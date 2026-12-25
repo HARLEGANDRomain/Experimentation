@@ -114,7 +114,7 @@ let qualite = 1;
 addEventListener("resize", redimensionner); redimensionner();
 
 // ---------- Boucle à 60 Hz, pas fixe de 1/60 s ----------
-const PAS = 1 / 60; let dernier = performance.now(), reserve = 0, cumul = 0, images = 0, temps = 0, lent = 0;
+const PAS = 1 / 60; let dernier = performance.now(), reserve = 0, cumul = 0, images = 0, temps = 0, lent = 0, aise = 0, patience = 10;
 function avancer() {
   temps += PAS; repos += PAS; if (repos > 5 && !pointeurs.size) document.body.classList.add("seul");
   vue.az += (vue.azC - vue.az) * 0.09; vue.el += (vue.elC - vue.el) * 0.09; vue.dist += (vue.distC - vue.dist) * 0.08;
@@ -130,11 +130,16 @@ function boucle(t) {
   if (reserve > PAS || reserve < 0) reserve = 0;
   placerCamera(temps); S.dessiner(camera);
   if (survol) { canvas.style.cursor = appui?.bouge ? "grabbing" : S.viser(...survol, camera) ? "pointer" : "grab"; survol = null; }
-  cumul += Math.min(ecoule, 0.25) || PAS; images++;
+  // Un trou (onglet caché, fenêtre recouverte) ne dit rien de la machine
+  if (ecoule > 0.6) { cumul = images = lent = aise = 0; return; }
+  cumul += ecoule || PAS; images++;
   if (cumul >= 0.5) {
     const ips = images / cumul; $("fps").textContent = `${Math.min(60, Math.round(ips))} i/s`; cumul = 0; images = 0;
-    // Machine lente : on baisse la définition plutôt que la fluidité
-    lent = ips < 42 ? lent + 1 : 0; if (lent >= 4 && qualite > 0.5) { qualite = Math.max(0.5, qualite * 0.8); lent = 0; redimensionner(); }
+    // Machine lente : on baisse la définition plutôt que la fluidité, et on la remonte quand tout redevient fluide.
+    // Chaque nouvelle baisse double le délai avant de réessayer, pour ne pas osciller.
+    lent = ips < 42 ? lent + 1 : 0; aise = ips > 56 ? aise + 1 : 0;
+    if (lent >= 4 && qualite > 0.5) { qualite = Math.max(0.5, qualite * 0.8); lent = 0; patience *= 2; redimensionner(); }
+    else if (aise >= patience && qualite < 1) { qualite = Math.min(1, qualite / 0.8); aise = 0; redimensionner(); }
   }
 }
 window.__teles = { S, vue, camera, renderer, avancer, placerCamera, pause: location.hash === "#pause", image(n = 1) { for (let i = 0; i < n; i++) avancer(); placerCamera(temps); S.dessiner(camera, true); } };

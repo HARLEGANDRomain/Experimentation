@@ -57,13 +57,14 @@ vec3 canal(vec2 uv){ vec2 q=(uv-.5)*vec2(4.,3.); vec2 g=abs(fract(q*4.)-.5); vec
     c=mix(c,vec3(.97),smoothstep(.02,.0,abs(r-1.33))); if(max(abs(q.x),0.)<.014&&y<.36&&y>-.36) c=vec3(1.); }
   vec4 x=texte(uv); return mix(c,x.rgb,x.a); }` },
   { nom: "Piscine", glsl: `
-vec3 mur(vec3 p,vec3 n){ vec2 g=abs(n.x)>.5?p.zy:abs(n.y)>.5?p.xz:p.xy; vec2 f=fract(g*5.); float j=smoothstep(.0,.05,f.x)*smoothstep(.0,.05,f.y); vec3 c=mix(vec3(.62,.72,.7),vec3(.86,.95,.92),j);
-  if(n.z<-.5){ float o=step(abs(p.x-.35),.42)*step(p.y,1.15); c=mix(c,vec3(.01,.03,.035),o); } if(abs(n.x)>.5) c=mix(c,vec3(1.15,1.2,1.1),step(1.25,p.y)*step(p.y,1.65)*step(.35,fract(p.z*.5)));
+// Écrite sans branche ni paramètre de sortie : la première version faisait planter la carte graphique sous Windows (Direct3D 11)
+vec3 mur(vec3 p,vec3 n){ vec3 m=step(.5,abs(n)); vec2 g=mix(mix(p.xy,p.xz,m.y),p.zy,m.x); vec2 f=fract(g*5.); float j=smoothstep(.0,.05,f.x)*smoothstep(.0,.05,f.y); vec3 c=mix(vec3(.62,.72,.7),vec3(.86,.95,.92),j);
+  float o=step(abs(p.x-.35),.42)*step(p.y,1.15)*step(.5,-n.z); c=mix(c,vec3(.01,.03,.035),o); c=mix(c,vec3(1.15,1.2,1.1),m.x*step(1.25,p.y)*step(p.y,1.65)*step(.35,fract(p.z*.5)));
   return c*(.62+.3*smoothstep(-.2,1.9,p.y)); }
-vec3 salle(vec3 o,vec3 d,out float s){ vec3 b=vec3(1.9,1.0,3.6), c=vec3(0.,1.,0.); vec3 k=1./d; vec3 a=(sign(d)*b-(o-c))*k; s=min(a.x,min(a.y,a.z)); vec3 n=s==a.x?vec3(-sign(d.x),0,0):s==a.y?vec3(0,-sign(d.y),0):vec3(0,0,-sign(d.z)); return mur(o+d*s,n); }
-vec3 canal(vec2 uv){ vec2 q=(uv-.5)*vec2(1.333,1.); vec3 o=vec3(.25*sin(t*.11),.95+.02*sin(t*.5),-3.1), d=normalize(vec3(q.x+.08*sin(t*.09),q.y-.08,.8)); float s; vec3 c=salle(o,d,s); float e=(.28-o.y)/d.y;
-  if(d.y<0.&&e<s){ vec3 p=o+d*e; vec2 w=vec2(bruit(p.xz*5.+t*.5),bruit(p.zx*5.-t*.4+9.))-.5; vec3 n=normalize(vec3(w.x*.13,1.,w.y*.13)); float z; vec3 r=salle(p,reflect(d,n),z); float f=.12+.8*pow(1.-max(0.,-dot(d,n)),3.);
-    float ca=pow(1.-abs(sin(bruit(p.xz*3.5+t*.25)*9.)),4.); c=mix(vec3(.05,.46,.5)+ca*.16,r,f); }
+vec4 salle(vec3 o,vec3 d){ vec3 b=vec3(1.9,1.0,3.6), c=vec3(0.,1.,0.); vec3 u=step(0.,d)*2.-1.; vec3 a=(b-u*(o-c))/max(abs(d),vec3(1e-4)); float s=min(a.x,min(a.y,a.z)); vec3 n=-u*step(a,vec3(s)); return vec4(mur(o+d*s,n),s); }
+vec3 canal(vec2 uv){ vec2 q=(uv-.5)*vec2(1.333,1.); vec3 o=vec3(.25*sin(t*.11),.95+.02*sin(t*.5),-3.1), d=normalize(vec3(q.x+.08*sin(t*.09),q.y-.08,.8)); vec4 fond=salle(o,d); float e=(.28-o.y)/min(d.y,-1e-4);
+  vec3 p=o+d*min(e,20.); vec2 w=vec2(bruit(p.xz*5.+t*.5),bruit(p.zx*5.-t*.4+9.))-.5; vec3 n=normalize(vec3(w.x*.13,1.,w.y*.13)); vec3 r=salle(p,reflect(d,n)).rgb; float f=.12+.8*pow(clamp(1.+dot(d,n),0.,1.),3.);
+  float ca=pow(clamp(1.-abs(sin(bruit(p.xz*3.5+t*.25)*9.)),0.,1.),4.); vec3 eau=mix(vec3(.05,.46,.5)+ca*.16,r,f); vec3 c=mix(fond.rgb,eau,step(d.y,0.)*step(e,fond.w));
   return c*(.95+.05*step(.3,bruit(vec2(t*6.,2.)))); }` },
   { nom: "Route de nuit", glsl: `
 vec3 canal(vec2 uv){ vec2 q=(uv-.5)*vec2(1.333,1.); q.y+=.004*sin(t*11.); float hz=.09; vec3 c=vec3(.012,.016,.03)*(1.+fbm(q*5.)); if(q.y<hz){ float z=.34/(hz-q.y); float x=q.x*z+.14*sin(z*.12+t*.13)*z*.12; float v=z+t*7.;
