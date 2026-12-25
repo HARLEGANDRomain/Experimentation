@@ -6,9 +6,8 @@ import { POLICE_MONO } from "./atlas.js";
 const TEINTE = "#6dffb3";
 const RAMPE = " .,:;~=+*xo#%@";
 
-export function creerApercuAscii(canvas) {
+export function creerApercuAscii(canvas, fond) {
   const ctx = canvas.getContext("2d");
-  const fond = document.createElement("canvas");
   let W = 1, H = 1, dpr = 1, cols = 1, lignes = 1, cw = 9, ch = 15, A = 0.6, B = 0.2;
   let prof = new Float32Array(1), lum = new Float32Array(1);
 
@@ -52,7 +51,7 @@ export function creerApercuAscii(canvas) {
     dessiner() {
       calculer();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(fond, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.font = `600 ${Math.round(ch * 0.78)}px ${POLICE_MONO}`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle";

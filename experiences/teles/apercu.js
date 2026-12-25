@@ -21,8 +21,8 @@ const CHAINES = {
 };
 const NOMS = Object.keys(CHAINES);
 
-export function creerApercuTeles(canvas) {
-  const ctx = canvas.getContext("2d"), fond = document.createElement("canvas");
+export function creerApercuTeles(canvas, fond) {
+  const ctx = canvas.getContext("2d");
   const toiles = NOMS.map(() => { const c = document.createElement("canvas"); c.width = L; c.height = H; return c; });
   const cx = toiles.map((c) => c.getContext("2d")), bruit = cx[0].createImageData(L, H);
   // Lignes de balayage et coins assombris, posés sur chaque écran
@@ -46,7 +46,7 @@ export function creerApercuTeles(canvas) {
       for (const e of etats) { e.saut = Math.max(0, e.saut - dt); if (regard > 0 && (e.dans -= dt) < 0) { e.dans = 5 + Math.random() * 16; e.c = Math.floor(Math.random() * NOMS.length); e.saut = 0.25; } }
     },
     dessiner() {
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(fond, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (!image.complete || !image.naturalWidth) return;
       const vus = new Set(etats.map((e) => e.c)); vus.add(0);
       for (const k of vus) CHAINES[NOMS[k]](cx[k], t, bruit);

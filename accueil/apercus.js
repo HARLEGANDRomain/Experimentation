@@ -1,5 +1,6 @@
 // Aperçus en direct des expériences, affichés sur l'écran de sélection.
 // Chaque aperçu réutilise la vraie simulation de l'expérience, en plus léger.
+// Deux canvas : `fond` (décor, sous le bandeau de mots) et `canvas` (éléments sur transparent, au-dessus du bandeau).
 
 import { Murmuration } from "../experiences/murmuration/simulation.js";
 import { CIELS, dessinerCiel } from "../experiences/murmuration/ciel.js";
@@ -21,22 +22,21 @@ import { creerApercuNavigation } from "../commun/navigation/apercu.js";
 // Expériences de navigation (08 à 12) : slug, teinte
 const NAVIGATIONS = { liste: "#ff5d73", defile: "#3d8bff", planche: "#8fd14f", arc: "#2fe0c8", bento: "#7c6cff" };
 
-export function creerApercu(slug, canvas) {
-  if (slug === "murmuration") return apercuMurmuration(canvas);
-  if (slug === "toile") return apercuToile(canvas);
-  if (slug === "metro") return apercuMetro(canvas);
-  if (slug === "ascii") return creerApercuAscii(canvas);
-  if (slug === "morphing") return creerApercuMorphing(canvas);
-  if (slug === "metaballs") return creerApercuMetaballs(canvas);
-  if (slug === "blob") return creerApercuBlob(canvas);
-  if (slug === "teles") return creerApercuTeles(canvas);
-  if (NAVIGATIONS[slug]) return creerApercuNavigation(slug, canvas, NAVIGATIONS[slug]);
+export function creerApercu(slug, canvas, fond) {
+  if (slug === "murmuration") return apercuMurmuration(canvas, fond);
+  if (slug === "toile") return apercuToile(canvas, fond);
+  if (slug === "metro") return apercuMetro(canvas, fond);
+  if (slug === "ascii") return creerApercuAscii(canvas, fond);
+  if (slug === "morphing") return creerApercuMorphing(canvas, fond);
+  if (slug === "metaballs") return creerApercuMetaballs(canvas, fond);
+  if (slug === "blob") return creerApercuBlob(canvas, fond);
+  if (slug === "teles") return creerApercuTeles(canvas, fond);
+  if (NAVIGATIONS[slug]) return creerApercuNavigation(slug, canvas, fond, NAVIGATIONS[slug]);
   return null;
 }
 
-function apercuMurmuration(canvas) {
+function apercuMurmuration(canvas, fond) {
   const ctx = canvas.getContext("2d");
-  const fond = document.createElement("canvas");
   const sim = new Murmuration(2600);
   const theme = CIELS.braise;
   const cam = { x: 0, y: 0 };
@@ -58,7 +58,7 @@ function apercuMurmuration(canvas) {
     },
     dessiner() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(fond, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const R = sim.R, D = R * 3.2;
       const f = Math.min((0.5 * W * D) / (1.7 * R), (0.4 * H * D) / (0.9 * R));
@@ -84,9 +84,9 @@ function apercuMurmuration(canvas) {
   };
 }
 
-function apercuToile(canvas) {
+function apercuToile(canvas, fond) {
   const ctx = canvas.getContext("2d");
-  const fond = document.createElement("canvas");
+  const tiges = document.createElement("canvas");
   const T = new Toile();
   const araignee = new Araignee(T);
   const mouches = new Mouches(T);
@@ -103,7 +103,9 @@ function apercuToile(canvas) {
       W = w; H = h; dpr = d;
       fond.width = canvas.width = Math.round(W * dpr);
       fond.height = canvas.height = Math.round(H * dpr);
-      D = creerDecor(W, H); D.dessiner(fond, dpr);
+      D = creerDecor(W, H); dessinerFond(fond, dpr, "#8fe9ff");
+      // Les tiges font partie de la scène : elles passent devant le bandeau, avec la toile.
+      tiges.width = canvas.width; tiges.height = canvas.height; D.dessinerSupports(tiges, dpr);
       T.W = W; T.H = H;
       charger();
     },
@@ -120,7 +122,8 @@ function apercuToile(canvas) {
     },
     dessiner() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(fond, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(tiges, 0, 0);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const { x, y, ca, cb, ctype, vivant, cnaiss, m, t } = T;
       for (let type = 0; type < 2; type++) {
@@ -146,9 +149,8 @@ function apercuToile(canvas) {
   };
 }
 
-function apercuMetro(canvas) {
+function apercuMetro(canvas, fond) {
   const ctx = canvas.getContext("2d");
-  const fond = document.createElement("canvas");
   const R = new Reseau();
   R.params.affluence = 1.6;
   let W = 1, H = 1, dpr = 1, pret = false;
@@ -165,7 +167,7 @@ function apercuMetro(canvas) {
     pas(dt) { R.pas(dt); },
     dessiner() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(fond, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       dessinerReseau(ctx, R, {});
     },

@@ -335,7 +335,8 @@ function cacherFiche() { if (!mobile()) fiche.classList.remove("visible"); }
 
 // ---------- Sélection ----------
 let courant = -1, apercu = null;
-const canvas = $("apercu");
+// Le bandeau de mots passe entre les deux : fond, bandeau, éléments de l'aperçu.
+const canvas = $("apercu"), fondApercu = $("apercu-fond");
 
 function choisir(i, sansEffet) {
   if (i === courant || !liste[i]) return;
@@ -360,9 +361,9 @@ function choisir(i, sansEffet) {
 }
 
 function brancher(e) {
-  apercu = creerApercu(e.slug, canvas);
+  apercu = creerApercu(e.slug, canvas, fondApercu);
   if (apercu) taille();
-  else canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  else for (const c of [canvas, fondApercu]) c.getContext("2d").clearRect(0, 0, c.width, c.height);
 }
 
 function taille() {

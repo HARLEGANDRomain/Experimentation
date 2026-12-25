@@ -7,9 +7,8 @@ import { creerRendu } from "./rendu.js";
 const TEINTE = "#ff7ac6";
 const CYCLE = ["sphere", "noeud", "galaxie", "tore", "coeur", "helice", "cube"];
 
-export function creerApercuMorphing(canvas) {
+export function creerApercuMorphing(canvas, fond) {
   const ctx = canvas.getContext("2d");
-  const fond = document.createElement("canvas");
   const n = 2400, morph = new Morph(n), rendu = creerRendu(TEINTE);
   morph.params.duree = 1.8; morph.params.decalage = 0.4;
   let W = 1, H = 1, dpr = 1, k = 0, ay = 0;
@@ -28,7 +27,7 @@ export function creerApercuMorphing(canvas) {
     },
     dessiner() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(fond, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       rendu.dessiner(ctx, morph, { R: matrice(0.35, ay), echelle: Math.min(W, H) * 0.3, cx: W / 2, cy: H * 0.44 }, { mode: "nuage", taille: 1.5, couleur: "teinte" });
     },

@@ -18,9 +18,8 @@ function renduPartage() {
   return renduGL;
 }
 
-export function creerApercuMetaballs(canvas) {
+export function creerApercuMetaballs(canvas, fond) {
   const ctx = canvas.getContext("2d");
-  const fond = document.createElement("canvas");
   const scene = new Scene(5), gl = renduPartage(), rendu = gl ? null : creerRendu2D(COULEURS);
   Object.assign(scene.params, { fusion: 20, derive: 0.8, attraction: 0.12, metamorphose: false, case: 56, cadence: 2.5, regle: "marche" });
   let W = 1, H = 1, dpr = 1, chrono = 0, phase = 0;
@@ -66,7 +65,7 @@ export function creerApercuMetaballs(canvas) {
     },
     dessiner() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(fond, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       const opts = { fusion: scene.params.fusion, noyau: scene.params.noyau, style: "contour", pas: 2 };
       if (gl) {
         const w = Math.round(W * dpr), h = Math.round(H * dpr);

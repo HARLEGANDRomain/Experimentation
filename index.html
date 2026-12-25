@@ -47,11 +47,11 @@
       position: absolute; left: -15%; width: 140%; top: 4%; pointer-events: none;
       display: grid; gap: .04em; transform: rotate(-7deg);
       font: italic 900 clamp(52px, 8.4vw, 124px)/1 var(--police-titre); text-transform: uppercase;
-      color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.08);
+      color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.11);
     }
     .bandeau div { white-space: nowrap; overflow: hidden; }
     .bandeau span { display: inline-block; animation: defile 80s linear infinite; padding-right: .4em; }
-    .bandeau div:nth-child(2) { -webkit-text-stroke: 1px color-mix(in srgb, var(--sel) 30%, transparent); }
+    .bandeau div:nth-child(2) { -webkit-text-stroke: 1px color-mix(in srgb, var(--sel) 42%, transparent); }
     .bandeau div:nth-child(2) span { animation-direction: reverse; animation-duration: 95s; }
     .bandeau div:nth-child(3) span { animation-duration: 110s; }
     .bandeau div:nth-child(4) span { animation-direction: reverse; animation-duration: 70s; }
@@ -302,10 +302,11 @@
   <script src="accueil/avertissement.js"></script>
 
   <div class="scene" aria-hidden="true">
+    <canvas id="apercu-fond"></canvas>
+    <div class="bandeau" id="defile"><div><span></span></div><div><span></span></div><div><span></span></div><div><span></span></div></div>
     <canvas id="apercu"></canvas>
     <div class="trame"></div>
     <div class="voile"></div>
-    <div class="bandeau" id="defile"><div><span></span></div><div><span></span></div><div><span></span></div><div><span></span></div></div>
     <div class="balayage" id="balayage"></div>
   </div>
 

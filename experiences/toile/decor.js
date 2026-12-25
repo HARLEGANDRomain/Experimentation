@@ -76,6 +76,9 @@ export function creerDecor(W, H) {
     // Fond neutre commun du site ; les supports sont de simples tiges graphiques, sans végétation.
     dessiner(canvas, dpr, teinte = "#8fe9ff") {
       dessinerFond(canvas, dpr, teinte);
+      decor.dessinerSupports(canvas, dpr, teinte);
+    },
+    dessinerSupports(canvas, dpr, teinte = "#8fe9ff") {
       const ctx = canvas.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.lineCap = "round"; ctx.lineJoin = "round";

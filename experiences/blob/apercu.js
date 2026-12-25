@@ -13,9 +13,9 @@ function simPartagee() {
   return sim;
 }
 
-export function creerApercuBlob(canvas) {
+export function creerApercuBlob(canvas, fond) {
   const ctx = canvas.getContext("2d");
-  const fond = document.createElement("canvas"), vue = document.createElement("canvas");
+  const vue = document.createElement("canvas");
   const S = simPartagee(), objets = new Objets(vue);
   const P = { ...PARAMS_DEFAUT, attirance: 2.8, croissance: 0.6, retraction: 0.35, portee: 600 };
   let W = 1, H = 1, dpr = 1, chrono = 0, tour = 0;
@@ -55,7 +55,7 @@ export function creerApercuBlob(canvas) {
     },
     dessiner() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(fond, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (objets.sale.vue) objets.composer();
       ctx.drawImage(vue, 0, 0);
       if (!S) return;

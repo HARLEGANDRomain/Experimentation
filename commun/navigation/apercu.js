@@ -23,9 +23,8 @@ function carte(ctx, p, x, y, w, h, r = 8, texte = true) {
   ctx.restore();
 }
 
-export function creerApercuNavigation(type, canvas, teinte) {
+export function creerApercuNavigation(type, canvas, fond, teinte) {
   const ctx = canvas.getContext("2d");
-  const fond = document.createElement("canvas");
   let W = 1, H = 1, dpr = 1, t = 0;
   const dessins = {
     liste() {
@@ -108,7 +107,7 @@ export function creerApercuNavigation(type, canvas, teinte) {
     pas(dt) { t += dt; },
     dessiner() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(fond, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       dessins[type]();
     },
