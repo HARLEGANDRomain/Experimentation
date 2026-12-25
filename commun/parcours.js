@@ -90,7 +90,7 @@ if (titre && ici >= 0) {
     const i = molette.index();
     if (i === ici) { fermer(); return; }
     // L'accueil rouvrira sur la nouvelle expérience, et le bouton retour du téléphone y mène directement.
-    try { localStorage.setItem("experience-choisie", liste[i].slug); sessionStorage.removeItem("accueil-retour"); } catch {}
+    try { sessionStorage.setItem("accueil-retour", JSON.stringify({ k: i })); } catch {}
     location.replace(`../${liste[i].slug}/index.html`);
   }
 

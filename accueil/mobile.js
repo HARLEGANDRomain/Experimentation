@@ -19,7 +19,7 @@ const adoucir = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 // Le logo fait partie de chaque monde : la coupe le traverse et il reste lisible sur toutes les teintes.
 const MARQUE = `<span class="marque"><svg width="27" height="27" viewBox="0 0 30 30" fill="currentColor"><path d="M3 24L13 4h6L9 24z"/><path d="M15 24L25 4h3L18 24z"/></svg>Expérimentations</span>`;
 
-export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour, remplirDetails, svgIcone, ouvrir, choisi }) {
+export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour, remplirDetails, svgIcone, ouvrir }) {
   racine.innerHTML = `
     <h1 class="sr">Expérimentations</h1>
     <div class="mondes" aria-hidden="true">
@@ -181,10 +181,10 @@ export function creerMobile({ racine, liste, num, motsBandeau, filtres, idsPour,
         if (t0 >= 1) arriver(B);
       }
     }
-    // Arrêt : on lance l'aperçu et on retient le choix.
+    // Arrêt : on lance l'aperçu.
     if (B == null && !tir && molette.repos && A != null) {
       calme += dt;
-      if (calme > ATTENTE && vivant !== A) { allumer(A); choisi(A); $("m-annonce").textContent = `${num(A)}, ${liste[A].titre}. ${liste[A].resume}`; }
+      if (calme > ATTENTE && vivant !== A) { allumer(A); $("m-annonce").textContent = `${num(A)}, ${liste[A].titre}. ${liste[A].resume}`; }
     } else calme = 0;
     // Un aperçu garde sa vitesse même à 30 images par seconde, sauf si son calcul est trop lourd pour être doublé :
     // mieux vaut alors un aperçu un peu lent qu'un accueil qui rame.

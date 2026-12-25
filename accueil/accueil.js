@@ -354,7 +354,6 @@ function choisir(i, sansEffet) {
   $("puces").innerHTML = "";
   for (const t of e.tags) { const s = document.createElement("span"); s.textContent = t; $("puces").append(s); }
   $("lancer").href = lien(e);
-  try { localStorage.setItem("experience-choisie", e.slug); } catch {}
   if (!sansEffet) {
     const b = $("balayage"); b.classList.remove("actif"); void b.offsetWidth; b.classList.add("actif");
     setTimeout(() => brancher(e), 280);
@@ -374,8 +373,8 @@ function taille() {
 }
 new ResizeObserver(() => taille()).observe(canvas);
 
-let depart = liste.length - 1, retour = null;
-try { const k = liste.findIndex((e) => e.slug === localStorage.getItem("experience-choisie")); if (k >= 0) depart = k; } catch {}
+// À l'arrivée, toujours la première expérience ; seul un retour depuis une expérience garde la sienne.
+let depart = 0, retour = null;
 try { retour = JSON.parse(sessionStorage.getItem("accueil-retour")); sessionStorage.removeItem("accueil-retour"); } catch {}
 if (retour && liste[retour.k]) depart = retour.k;
 if (grille && !grille.contient(depart)) depart = entreesPour(filtre).find((en) => en.dispo)?.id ?? depart;
@@ -383,7 +382,7 @@ if (liste.length) choisir(depart, true);
 else { $("titre").textContent = "Bientôt"; $("lancer").hidden = true; }
 if (grille) {
   // Retour depuis une expérience : même position de grille, focus sur la carte d'origine.
-  if (retour && liste[retour.k] && grille.contient(retour.k)) { grille.centrer(retour.centre); grille.focaliserEntree(retour.k); }
+  if (retour && liste[retour.k] && grille.contient(retour.k)) { if (Number.isFinite(retour.centre)) grille.centrer(retour.centre); else grille.debut(); grille.focaliserEntree(retour.k); }
   else grille.debut();
 }
 // ---------- Accueil sur téléphone ----------
@@ -399,7 +398,6 @@ function basculer() {
       idsPour: (cle) => entreesPour(cle).filter((en) => en.dispo).map((en) => en.id),
       motsBandeau: (i, bandeau) => remplirBandeau(liste[i], i, bandeau, 2),
       remplirDetails: (el, i) => remplirFiche(i, el),
-      choisi: (i) => { try { localStorage.setItem("experience-choisie", liste[i].slug); } catch {} },
     });
     vue.montrer(courant, filtre);
   } else if (vue) {
