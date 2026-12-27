@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>@media (max-width: 860px), (max-height: 520px) and (hover: none) { @view-transition { navigation: auto; } }</style>
+  <title>Topographie</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../commun/base.css">
+  <style>:root { --accent: #e8833a; } /* teinte de l'expérience : le bistre des courbes de niveau sur les cartes */</style>
+  <style>
+    [hidden] { display: none !important; }
+    html, body { height: 100%; overflow: hidden; }
+    body { background: #1b1d23; touch-action: none; user-select: none; -webkit-user-select: none; }
+    canvas { display: block; }
+    #fond, #terrain, #reperes { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #fond { z-index: 0; }
+    #terrain { z-index: 1; }
+    #reperes { z-index: 2; cursor: crosshair; touch-action: none; }
+    #reperes[data-outil=tourner] { cursor: grab; }
+    #reperes.tourne { cursor: grabbing; }
+
+    .titre {
+      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 16px; z-index: 4;
+      display: flex; align-items: baseline; gap: 14px; pointer-events: none;
+    }
+    .titre a { pointer-events: auto; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .titre h1 { margin: 0; }
+
+    .panneau {
+      position: fixed; z-index: 4; right: 16px; top: max(16px, env(safe-area-inset-top));
+      width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto;
+      padding: 14px 16px 16px; font-size: .9rem; touch-action: pan-y;
+    }
+    .panneau.replie { width: auto; }
+    .panneau.replie .corps { display: none; }
+    .entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .fps { font-variant-numeric: tabular-nums; color: var(--texte-doux); margin-left: auto; }
+    .bouton-icone { border: 1px solid var(--bord); width: 28px; height: 28px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+    .panneau.replie #replier svg { transform: rotate(180deg); }
+    .corps { margin-top: 12px; display: grid; gap: 14px; }
+    .ligne { display: grid; gap: 6px; }
+    .ligne-tete { display: flex; justify-content: space-between; color: var(--texte-doux); }
+    input[type=range] { width: 100%; }
+    .segments { display: grid; gap: 4px; padding: 3px; }
+    .segments button { border: 0; background: none; cursor: pointer; color: var(--texte-doux); }
+    #couleurs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .formes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    #effets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #legende { grid-template-columns: 1fr 1fr; }
+    .formes button {
+      padding: 7px 0 6px; cursor: pointer; display: grid; justify-items: center; gap: 4px;
+      border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04); color: var(--texte);
+      font: 700 13px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .02em;
+      clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+    }
+    .formes button:hover { background: rgba(255, 255, 255, .1); }
+    .formes button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-encre); }
+    .formes svg { width: 20px; height: 20px; }
+    /* Légende : le trait de chaque élément, tel qu'il est sur la carte */
+    #legende button { display: flex; align-items: center; gap: 9px; padding: 7px 8px 7px 11px; font-size: 14px; text-align: left; opacity: .5; }
+    #legende button[aria-pressed=true] { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .26); color: var(--texte); opacity: 1; }
+    #legende button:disabled { opacity: .22; cursor: default; }
+    #legende svg { width: 40px; height: 13px; flex: none; }
+    #legende text { font: 700 13px var(--police-titre); }
+    .interrupteurs, .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .interrupteurs button, .actions button { padding: 8px 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .actions button:disabled { opacity: .35; cursor: default; }
+    .sous { font: italic 800 15px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin: 4px 0 -4px; }
+    .astuce { margin: 0; line-height: 1.45; }
+
+    .outils { position: fixed; z-index: 3; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 2px; }
+    .outils button { width: 66px; height: 50px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-content: center; justify-items: center; gap: 5px; }
+    .outils button:hover { background: rgba(255, 255, 255, .08); }
+    .outils svg { width: 21px; height: 21px; }
+
+    /* Altitude sous le pointeur */
+    .etat { position: fixed; z-index: 3; left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: grid; gap: 7px; width: 190px; pointer-events: none; }
+    .etat-nom { font: italic 900 34px/.9 var(--police-titre); text-transform: uppercase; text-shadow: 0 2px 16px rgba(0,0,0,.6); font-variant-numeric: tabular-nums; }
+    .etat small { font: 600 14px/1 var(--police-titre); letter-spacing: .06em; color: #c4c7c0; text-shadow: 0 1px 8px #000; }
+    .etat-barre { height: 4px; background: rgba(255, 255, 255, .14); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+    .etat-barre i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+
+    .profil { position: fixed; z-index: 3; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px); transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); padding: 10px 14px 10px; }
+    .profil-tete { display: flex; align-items: center; justify-content: space-between; font: 600 15px/1 var(--police-titre); text-transform: uppercase; letter-spacing: .05em; }
+    .profil-tete b { color: var(--accent); }
+    .profil canvas { width: 100%; height: 110px; margin-top: 6px; }
+
+    @media (min-width: 861px) {
+      /* Le panneau ouvert décale la barre d'outils pour rester au centre de la carte */
+      body:has(.panneau:not(.replie)) .outils, body:has(.panneau:not(.replie)) .profil { left: calc((100% - 336px) / 2); }
+    }
+    @media (max-width: 1180px) { .etat { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px); } .profil { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 160px); } }
+    @media (max-width: 600px) {
+      .panneau { max-height: calc(100dvh - 124px); }
+      .outils { left: 12px !important; right: 12px; transform: none; padding: 5px 8px !important; }
+      .outils button { flex: 1; width: auto; min-width: 0; font-size: 12.5px !important; letter-spacing: 0 !important; }
+      .etat-nom { font-size: 28px; }
+    }
+    @media (max-height: 520px) and (hover: none) { .etat { bottom: max(16px, env(safe-area-inset-bottom)); width: 130px; } .panneau.verre { top: 70px; max-height: calc(100dvh - 82px); } }
+  </style>
+  <link rel="stylesheet" href="../../commun/experience.css">
+  <link rel="stylesheet" href="../../commun/molette.css">
+  <link rel="stylesheet" href="../../commun/parcours.css">
+  <link rel="stylesheet" href="../../commun/chargement.css">
+</head>
+<body>
+  <script src="../../commun/chargement.js"></script>
+  <canvas id="fond"></canvas>
+  <canvas id="terrain"></canvas>
+  <canvas id="reperes" aria-label="Carte topographique à modeler" data-outil="monter"></canvas>
+
+  <header class="titre">
+    <a href="../../index.html"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7H2M6 3L2 7l4 4"/></svg>Expérimentations</a>
+    <h1 data-num="14">Topographie</h1>
+  </header>
+
+  <div class="etat">
+    <div class="etat-nom" id="etat-nom">Massif</div>
+    <small id="etat-detail"></small>
+    <div class="etat-barre"><i id="etat-barre"></i></div>
+  </div>
+
+  <div class="profil verre" id="profil" hidden>
+    <div class="profil-tete"><span>Coupe <b id="profil-texte"></b></span>
+      <button class="bouton-icone" id="profil-fermer" aria-label="Fermer la coupe"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg></button></div>
+    <canvas id="profil-canvas"></canvas>
+  </div>
+
+  <nav class="outils verre" id="outils" aria-label="Outils">
+        <button data-outil="monter" aria-pressed="true" title="Soulever le terrain (1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19c5 0 6-9 10-9s5 9 10 9"/><path d="M12 7V2M9.500 4.500L12 2l2.500 2.500"/></svg>Monter</button>
+        <button data-outil="creuser" aria-pressed="false" title="Creuser le terrain (2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9c5 0 6 9 10 9s5-9 10-9"/><path d="M12 6v7M9.500 10.500L12 13l2.500-2.500"/></svg>Creuser</button>
+        <button data-outil="aplanir" aria-pressed="false" title="Mettre à niveau, à l’altitude du départ (3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h20"/><path d="M3 13c3-5 5-5 7-2M21 13c-3-5-5-5-7-2" stroke-dasharray="2 3"/></svg>Aplanir</button>
+        <button data-outil="source" aria-pressed="false" title="Faire jaillir un cours d’eau (4)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z"/></svg>Source</button>
+        <button data-outil="coupe" aria-pressed="false" title="Tracer une coupe et lire son profil (5)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20M2 16c4 0 5-8 9-8 3 0 4 5 11 5"/><path d="M4 4h16" stroke-dasharray="3 3"/></svg>Coupe</button>
+        <button data-outil="tourner" aria-pressed="false" title="Tourner et incliner (6, ou clic droit avec les autres outils)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4"/><path d="M12 2v14M9.500 13.500L12 16l2.500-2.500"/></svg>Tourner</button>
+  </nav>
+
+  <section class="panneau verre" id="panneau">
+    <div class="entete">
+      <strong>Réglages</strong>
+      <span class="fps" id="fps">0 i/s</span>
+      <button class="bouton-icone" id="replier" aria-label="Replier les réglages" aria-expanded="true">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l4-4 4 4"/></svg>
+      </button>
+    </div>
+    <div class="corps">
+      <p class="sous">Effet</p>
+      <div class="formes" id="effets">
+        <button data-effet="0" aria-pressed="true" title="Courbes de niveau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9.500" ry="7.500"/><ellipse cx="12.500" cy="11.500" rx="6" ry="4.500"/><ellipse cx="13" cy="11" rx="2.500" ry="1.700"/></svg>Courbes</button>
+        <button data-effet="1" aria-pressed="false" title="Courbes éclairées, à la manière de Tanaka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14A9 8 0 0 1 17 5" stroke-width="3.400"/><path d="M19 7a9 8 0 0 1-14 10" stroke-width="1"/><path d="M8.500 13A4 3.500 0 0 1 14 9" stroke-width="2.600"/><path d="M15.500 11a4 3.500 0 0 1-6 3.700" stroke-width="1"/></svg>Éclairées</button>
+        <button data-effet="2" aria-pressed="false" title="Feuilles découpées et empilées"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 4.500-9 4.500-9-4.500z"/><path d="M3 12l9 4.500 9-4.500M3 16.500L12 21l9-4.500"/></svg>Strates</button>
+        <button data-effet="3" aria-pressed="false" title="Traits dans le sens de la pente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v5M5 6l3 4M19 6l-3 4M3 13h5M21 13h-5M6 20l3-4M18 20l-3-4M12 22v-5"/></svg>Hachures</button>
+        <button data-effet="4" aria-pressed="false" title="Coupes parallèles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8c5 0 6-4 9-4s4 4 11 4M2 13c4 0 6-5 10-5s5 5 10 5M2 18c6 0 5-4 9-4s6 4 11 4"/></svg>Profils</button>
+        <button data-effet="5" aria-pressed="false" title="Points plus gros en altitude"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1"/><circle cx="12" cy="5" r="1.600"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="12" r="1.600"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="12" r="1.600"/><circle cx="5" cy="19" r="1"/><circle cx="12" cy="19" r="1.600"/><circle cx="19" cy="19" r="1"/></g></svg>Trame</button>
+      </div>
+      <p class="sous">Terrain</p>
+      <div class="formes" id="terrains">
+        <button data-terrain="massif" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13c0-5 4-8 9-8s8 4 7 8-4 6-8 6-8-2-8-6z"/><path d="M8 12.500c0-2.500 2-4 4.500-4s4 2 3.500 4-2 3-4 3-4-1-4-3z"/></svg>Massif</button>
+        <button data-terrain="montagnes" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19l6.500-12 4 7 2.500-4L22 19z"/></svg>Montagnes</button>
+        <button data-terrain="collines" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17c3-7 7-7 10-1 2-5 7-6 10 1"/></svg>Collines</button>
+        <button data-terrain="archipel" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3.500"/><circle cx="17" cy="11" r="2.200"/><path d="M3 18c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/></svg>Archipel</button>
+        <button data-terrain="volcan" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20l6-13h2l1.500 2.500h1L14 7h2l6 13z"/><path d="M12 5V2"/></svg>Volcan</button>
+        <button data-terrain="canyon" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h6v5h2v7h4v-7h2V6h6"/></svg>Canyon</button>
+        <button data-terrain="dunes" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10c5 0 7-4 10-4 0 3 4 4 10 4M2 18c5 0 7-4 10-4 0 3 4 4 10 4"/></svg>Dunes</button>
+        <button data-terrain="hasard" aria-pressed="false" title="Un autre terrain du même genre (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.500"/><circle cx="8.500" cy="8.500" r="1" fill="currentColor"/><circle cx="15.500" cy="15.500" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Autre</button>
+      </div>
+      <p class="sous">Légende</p>
+      <div class="formes" id="legende">
+        <button data-voir="courbes" aria-pressed="true"><svg viewBox="0 0 44 14" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M1 9C9 2 17 2 25 8s12 3 18-1" stroke-width="1"/></svg>Courbes</button>
+        <button data-voir="maitresses" aria-pressed="true"><svg viewBox="0 0 44 14" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M1 9C9 2 17 2 25 8s12 3 18-1" stroke-width="2.600"/></svg>Maîtresses</button>
+        <button data-voir="cotes" aria-pressed="true"><svg viewBox="0 0 44 14" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M1 7h9M34 7h9" stroke-width="1.600"/><text x="22" y="11" text-anchor="middle" fill="currentColor" stroke="none">900</text></svg>Cotes</button>
+        <button data-voir="sommets" aria-pressed="true"><svg viewBox="0 0 44 14" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M22 2l6 10H16z" fill="currentColor" stroke="none"/></svg>Sommets</button>
+        <button data-voir="cours" aria-pressed="true"><svg viewBox="0 0 44 14" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M1 3c10 0 8 7 18 7s12-5 24-2" stroke="#5cb8ff" stroke-width="2.200"/></svg>Cours d'eau</button>
+        <button data-voir="eau" aria-pressed="true"><svg viewBox="0 0 44 14" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M3 3h12M20 3h20M1 7h22M28 7h9M8 11h10M23 11h19" stroke="#5cb8ff" stroke-width="1.200"/></svg>Étendues d'eau</button>
+        <button data-voir="forets" aria-pressed="false"><svg viewBox="0 0 44 14" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><g fill="#78d485" stroke="none"><circle cx="6" cy="4" r="1.400"/><circle cx="14" cy="9" r="1.400"/><circle cx="21" cy="4" r="1.400"/><circle cx="29" cy="10" r="1.400"/><circle cx="36" cy="4" r="1.400"/><circle cx="7" cy="11" r="1.400"/><circle cx="41" cy="10" r="1.400"/></g></svg>Forêts</button>
+        <button data-voir="falaises" aria-pressed="false"><svg viewBox="0 0 44 14" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M4 12l8-10M11 12l8-10M18 12l8-10M25 12l8-10M32 12l8-10" stroke="#ccb3f2" stroke-width="1.200"/></svg>Falaises</button>
+      </div>
+      <div class="ligne">
+        <span class="ligne-tete">Couleurs</span>
+        <div class="segments" id="couleurs">
+          <button data-v="0" aria-pressed="true" title="Une couleur par élément">Carte</button>
+          <button data-v="1" aria-pressed="false" title="Une seule teinte">Teinte</button>
+          <button data-v="2" aria-pressed="false" title="Tout en blanc">Blanc</button>
+          <button data-v="3" aria-pressed="false" title="La couleur suit l'altitude">Altitude</button>
+        </div>
+      </div>
+      <p class="sous">Tracé</p>
+      <label class="ligne" id="ligne-pas">
+        <span class="ligne-tete">Équidistance <output id="pas-val"></output></span>
+        <input type="range" id="pas" min="20" max="200" step="10" value="60">
+      </label>
+      <label class="ligne" id="ligne-trait">
+        <span class="ligne-tete">Épaisseur <output id="trait-val"></output></span>
+        <input type="range" id="trait" min="0.5" max="2.5" step="0.1" value="1">
+      </label>
+      <label class="ligne" id="ligne-mer">
+        <span class="ligne-tete">Niveau de l'eau <output id="mer-val"></output></span>
+        <input type="range" id="mer" min="-900" max="1800" step="20" value="-900">
+      </label>
+      <label class="ligne" id="ligne-lumiere">
+        <span class="ligne-tete">Direction de la lumière <output id="lumiere-val"></output></span>
+        <input type="range" id="lumiere" min="0" max="360" step="5" value="130">
+      </label>
+      <div class="interrupteurs">
+        <button id="onde" aria-pressed="false" title="Une lueur parcourt les altitudes"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 19a10 10 0 0 1 14 0M8 14.500a6 6 0 0 1 8 0M10.500 10.500a2.500 2.500 0 0 1 3 0"/></svg>Onde</button>
+        <button id="reperage" aria-pressed="true" title="Allume la courbe sous le pointeur"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Repérage</button>
+      </div>
+      <p class="sous">Vue et mouvement</p>
+      <label class="ligne" id="ligne-inclinaison">
+        <span class="ligne-tete">Inclinaison <output id="inclinaison-val"></output></span>
+        <input type="range" id="inclinaison" min="0" max="75" step="1" value="0">
+      </label>
+      <label class="ligne" id="ligne-hauteur">
+        <span class="ligne-tete">Hauteur du relief <output id="hauteur-val"></output></span>
+        <input type="range" id="hauteur" min="0.05" max="0.7" step="0.01" value="0.3">
+      </label>
+      <label class="ligne" id="ligne-evolution">
+        <span class="ligne-tete">Évolution <output id="evolution-val"></output></span>
+        <input type="range" id="evolution" min="0" max="3" step="0.1" value="0.5">
+      </label>
+      <p class="sous">Sculpture</p>
+      <label class="ligne" id="ligne-pinceau">
+        <span class="ligne-tete">Taille du pinceau <output id="pinceau-val"></output></span>
+        <input type="range" id="pinceau" min="0.05" max="0.5" step="0.01" value="0.2">
+      </label>
+      <div class="actions">
+        <button id="annuler" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4L3 9l5 5"/><path d="M3 9h11a6 6 0 0 1 0 12h-3"/></svg>Annuler</button>
+        <button id="effacer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Tout effacer</button>
+      </div>
+      <p class="astuce" id="astuce"></p>
+    </div>
+  </section>
+
+  <script type="module" src="main.js"></script>
+  <script type="module" src="../../commun/parcours.js"></script>
+  <script type="module" src="../../commun/experience.js"></script>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "257283b81c9744fe99283f1338dbc1dd"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

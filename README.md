@@ -23,7 +23,7 @@ accueil/mobile.js, .css  Accueil sur téléphone : une expérience par écran, c
 accueil/apercus.js      Aperçus en direct, qui réutilisent les simulations des expériences
 commun/molette.js, .css  Molette d'onglets penchés (accueil sur téléphone et menu des expériences)
 commun/parcours.js, .css  En-tête des expériences sur téléphone, et passage de l'une à l'autre sans revenir à l'accueil
-commun/chargement.js, .css  Écran de chargement des expériences longues à démarrer (télés, ASCII, blob, metaballs)
+commun/chargement.js, .css  Écran de chargement des expériences longues à démarrer (télés, ASCII, blob, metaballs, topographie)
 commun/ecran.js         Condition « téléphone », à garder identique dans les fichiers CSS qui la reprennent
 experiences.js          Registre des expérimentations (titre, résumé, tags, couleur, fiche)
 commun/base.css         Couleurs et polices partagées
@@ -209,3 +209,19 @@ Seule expérience sans le fond neutre commun, à la demande de Romain : le blanc
   Si un fichier manque ou si la carte graphique refuse un effet, la raison s'affiche sur l'écran de chargement.
 - `son.js` : bourdonnement du secteur et des néons, coupé par défaut.
 - `apercu.js` + `apercu.webp` : grappe détourée avec les écrans percés, programmes 2D dessinés derrière.
+
+## Topographie
+
+`experiences/topographie/` (14) : un relief vivant dessiné seulement avec des lignes, en WebGL2 sans bibliothèque.
+
+- `relief.js` : grille d'altitudes 256 × 256 calculée sur le processeur. Sept terrains (Massif, Montagnes, Collines, Archipel, Volcan, Canyon, Dunes)
+  écrits comme des fonctions h(x, y, temps). Trois terrains-clés mélangés par B-spline font évoluer le relief ; le suivant est calculé quelques rangées par pas.
+  La sculpture est une couche à part. Ajouter un terrain : une entrée dans `TERRAINS` et un bouton dans `index.html`.
+- `rendu.js` : grille de triangles soulevée par la texture d'altitudes ; les lignes sont calculées par pixel (interpolation bicubique, épaisseur constante à l'écran).
+  Six effets : courbes, éclairées (Tanaka), strates, hachures, profils, trame. Éléments : eau en tirets, forêts en semis, falaises en hachures, rivage.
+  Ce qui est vide reste transparent mais cache les lignes derrière. Cours d'eau et trait de coupe : rubans posés sur le relief.
+- `reperes.js` : sommets qui grimpent vers le point haut, cotes d'altitude qui glissent avec leur courbe (la courbe s'interrompt dessous), rivières qui descendent la pente.
+- `camera.js` : projection (la même que dans le shader, à garder identique) et visée du terrain sous le pointeur.
+- `main.js` : outils Monter, Creuser, Aplanir, Source, Coupe, Tourner (touches 1 à 6), clic droit pour tourner, molette ou deux doigts pour zoomer,
+  Ctrl + Z, Espace pour figer, N pour un autre terrain. La résolution baisse seule si l'affichage passe sous 45 i/s.
+- `apercu.js` : même relief en 104 × 104 pour l'accueil, courbes tracées en Canvas 2D (marching squares).

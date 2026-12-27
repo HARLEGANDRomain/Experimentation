@@ -146,6 +146,20 @@ const GLYPHES = {
       <path d="${T.map(([x, y]) => `M212 0Q${(212 + x) / 2 + (x - 212) * .2} ${y * .4} ${x} ${y}`).join("")}" stroke="#08080a" stroke-width="1.6" fill="none"/>
       ${T.map(([x, y, w, h, a, c]) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="3" fill="#17171a" stroke="rgba(242,239,230,.5)" stroke-width=".8"/><rect x="${-w * .4}" y="${-h * .39}" width="${w * .8}" height="${h * .7}" rx="3" fill="${c}"/></g>`).join("")}</svg>`;
   },
+  topographie() {
+    // Un massif : des courbes emboîtées, une maîtresse plus forte de temps en temps
+    let fines = "", fortes = "";
+    for (let k = 0; k < 11; k++) {
+      const R = 7 + k * 8.5; let d = "";
+      for (let i = 0; i < 72; i++) {
+        const a = i / 72 * Math.PI * 2, r = R * (1 + (0.2 * Math.sin(2 * a + 0.6) + 0.13 * Math.sin(3 * a + k * 0.12) + 0.05 * Math.sin(7 * a + k * 0.3)) * (1 - k * 0.035));
+        d += `${i ? "L" : "M"}${(214 + k * 1.5 + Math.cos(a) * r * 1.25).toFixed(1)} ${(52 + Math.sin(a) * r * 0.8).toFixed(1)}`;
+      }
+      if (k % 4 === 2) fortes += d + "z"; else fines += d + "z";
+    }
+    return `<svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke-linejoin="round">
+      <path d="${fines}" stroke="rgba(243,241,234,.6)" stroke-width=".8"/><path d="${fortes}" stroke="#e8833a" stroke-width="2"/></g><path d="M214 46l5 8.500h-10z" fill="#f3f1ea"/></svg>`;
+  },
 };
 // ---------- Grille de cartes ----------
 // Les emplacements verrouillés gardent leur place dans la séquence, après les expériences.

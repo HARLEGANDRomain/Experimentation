@@ -184,4 +184,16 @@ export const experiences = [
     fiche: [["Interaction", "Pousser une télé, tourner autour, s'approcher"], ["Programmes", "16 chaînes dessinées en direct"], ["Rendu", "WebGL, trame et luminophores par écran"]],
     vignette: "radial-gradient(circle at 72% 40%, rgba(242,239,230,.3) 0%, rgba(242,239,230,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
   },
+  {
+    slug: "topographie",
+    type: "demonstration",
+    titre: "Topographie",
+    resume: "Un relief vivant dessiné seulement avec des lignes : soulève des montagnes, creuse des vallées, fais couler des rivières, et change la façon de les tracer.",
+    date: "2026-12-26",
+    tags: ["cartographie", "relief", "webgl"],
+    mots: ["courbes", "altitude", "relief", "sommet", "équidistance", "versant", "hachures", "profil"],
+    couleur: "#e8833a",
+    fiche: [["Effets", "Courbes, éclairées, strates, hachures, profils, trame"], ["Outils", "Monter, creuser, aplanir, source, coupe"], ["Rendu", "Lignes calculées par pixel, WebGL2"]],
+    vignette: "radial-gradient(circle at 72% 40%, rgba(232,131,58,.28) 0%, rgba(232,131,58,0) 60%), linear-gradient(180deg, #1b1d23, #121317)",
+  },
 ];

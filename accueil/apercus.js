@@ -17,6 +17,7 @@ import { creerApercuMorphing } from "../experiences/morphing/apercu.js";
 import { creerApercuMetaballs } from "../experiences/metaballs/apercu.js";
 import { creerApercuBlob } from "../experiences/blob/apercu.js";
 import { creerApercuTeles } from "../experiences/teles/apercu.js";
+import { creerApercuTopographie } from "../experiences/topographie/apercu.js";
 import { creerApercuNavigation } from "../commun/navigation/apercu.js";
 
 // Expériences de navigation (08 à 12) : slug, teinte
@@ -31,6 +32,7 @@ export function creerApercu(slug, canvas, fond) {
   if (slug === "metaballs") return creerApercuMetaballs(canvas, fond);
   if (slug === "blob") return creerApercuBlob(canvas, fond);
   if (slug === "teles") return creerApercuTeles(canvas, fond);
+  if (slug === "topographie") return creerApercuTopographie(canvas, fond);
   if (NAVIGATIONS[slug]) return creerApercuNavigation(slug, canvas, fond, NAVIGATIONS[slug]);
   return null;
 }
