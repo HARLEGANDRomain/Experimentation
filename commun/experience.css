@@ -25,6 +25,16 @@ body .panneau, body .verre {
   background: rgba(10, 10, 13, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
 body .panneau { clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); }
+/* L'en-tête (« Réglages » et bouton de repli) reste en place : seul le corps défile, sous lui. */
+body .panneau { display: flex; flex-direction: column; overflow: hidden; }
+body .panneau > .entete { flex: none; }
+body .panneau > .corps {
+  flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: inherit;
+  /* Le corps occupe les marges du panneau : la barre de défilement est au bord et les contours de focus ne sont pas coupés. */
+  margin: 8px -16px -16px; padding: 4px 16px 16px;
+  grid-template-columns: minmax(0, 1fr); /* un contenu trop large ne pousse pas les valeurs hors du panneau */
+}
+body .panneau:not(.verre) { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
 body .entete strong { font: italic 800 19px/1 var(--police-titre); text-transform: uppercase; color: var(--accent); letter-spacing: .03em; }
 body .fps { font: 600 14px/1 var(--police-titre); letter-spacing: .05em; }
 body .bouton-icone { border-radius: 0; background: rgba(255, 255, 255, .06); }
@@ -67,5 +77,5 @@ body .astuce { font-size: 14px; color: #d0d2cc; }
 
 @media (max-width: 600px) {
   body .titre { flex-wrap: wrap; row-gap: 8px; }
-  body .panneau.verre { top: calc(max(16px, env(safe-area-inset-top)) + 92px); }
+  body .panneau.verre { top: calc(max(16px, env(safe-area-inset-top)) + 92px); max-height: calc(100vh - 124px); max-height: calc(100dvh - 124px); }
 }
